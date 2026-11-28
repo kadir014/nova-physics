@@ -1023,7 +1023,7 @@ int main(int argc, char *argv[]) {
 
                 sprintf(last_space_hash_buf, "%016llX%016llX", last_state_hash.high, last_state_hash.low);
                 //nk_layout_row_dynamic(example.ui_ctx, 18, 2);
-                const float ratio[] = {0.04f, 1.0f};
+                const float ratio[] = {0.04f, 1.0f - 0.04f};
                 nk_layout_row(example.ui_ctx, NK_DYNAMIC, 18, 2, ratio); 
                 nk_label_colored(example.ui_ctx, "0x", NK_TEXT_LEFT, (struct nk_color){172, 162, 184, 255});
                 nk_label(example.ui_ctx, last_space_hash_buf, NK_TEXT_LEFT);
@@ -1480,7 +1480,8 @@ int main(int argc, char *argv[]) {
             if (example.step == 500) {
                 last_state_hash = nvSpace_get_state_hash(example.space);
                 printf(
-                    "State hash at 500th frame: 0x%016llX%016llX\n",
+                    "State hash at 500th frame for scene \"%s\": 0x%016llX%016llX\n",
+                    example_entries[current_example].name,
                     last_state_hash.high, last_state_hash.low
                 );
             }
