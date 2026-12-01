@@ -122,7 +122,7 @@ libnova = library(
     c_args: c_args,
     cpp_args: cpp_args,
     link_args: link_args,
-    version: '1.4.0',
+    version: '1.5.0',
     install: true
 )
 
