@@ -177,8 +177,8 @@ void nv_broadphase_finalize(nvSpace *space) {
         for (size_t c = 0; c < pcp->contact_count; c++) {
             nvContact *contact = &pcp->contacts[c];
 
-            if (space->listener && !contact->remove_invoked) {
-                if (space->listener->on_contact_removed) {
+            if (space->contact_listener && !contact->remove_invoked) {
+                if (space->contact_listener->on_contact_removed) {
                     nvVector2 normal_impulse = nvVector2_mul(
                         pcp->normal, contact->solver_info.normal_impulse
                     );
@@ -200,7 +200,7 @@ void nv_broadphase_finalize(nvSpace *space) {
                     };
 
                     nvSpaceQueuedContactEvent queued_event = {
-                        .callback = space->listener->on_contact_removed,
+                        .callback = space->contact_listener->on_contact_removed,
                         .event = event
                     };
                     nvArray_add(space->queued_contact_events, &queued_event);

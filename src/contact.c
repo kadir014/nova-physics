@@ -61,10 +61,10 @@ void nvPersistentContactPair_remove(
             .id = contact->id
         };
 
-        if (space->listener && !contact->remove_invoked) {
-            if (space->listener->on_contact_removed) {
+        if (space->contact_listener && !contact->remove_invoked) {
+            if (space->contact_listener->on_contact_removed) {
                 nvSpaceQueuedContactEvent queued_event = {
-                    .callback = space->listener->on_contact_removed,
+                    .callback = space->contact_listener->on_contact_removed,
                     .event = event
                 };
                 nvArray_add(space->queued_contact_events, &queued_event);

@@ -96,8 +96,11 @@ struct nvSpace {
     nvVector2 gravity;
     nvSpaceSettings settings;
 
-    nvContactListener *listener;
-    void *listener_arg;
+    nvContactListener *contact_listener;
+    void *contact_listener_arg;
+
+    nvSolverListener *solver_listener;
+    void *solver_listener_arg;
 
     nvSpacePolygonVisitorCallback visitor_poly_cb;
     nvSpaceCircleVisitorCallback visitor_circle_cb;
@@ -159,15 +162,12 @@ nvSpaceSettings *nvSpace_get_settings(nvSpace *space);
 nvProfiler nvSpace_get_profiler(const nvSpace *space);
 
 /**
- * @brief Set the current contact event listener.
+ * @brief Set the current contact lifecycle event listener.
  * 
- * Space allocates using the functions provided by listener param.
- * 
- * Returns non-zero on error. Use @ref nv_get_error to get more information.
- * 
- * @param space Space
- * @param listener Contact event listener
- * @param user_arg User argument
+ * @param space Space.
+ * @param listener Contact lifecycle event listener.
+ * @param user_arg User argument.
+ * @return Non-zero on error. Use @ref nv_get_error to get more information.
  */
 int nvSpace_set_contact_listener(
     nvSpace *space,
@@ -176,12 +176,34 @@ int nvSpace_set_contact_listener(
 );
 
 /**
- * @brief Get the current contact event listener.
+ * @brief Get the current contact lifecycle event listener.
  * 
- * @param space Space
+ * @param space Space.
  * @return nvContactListener * 
  */
 nvContactListener *nvSpace_get_contact_listener(const nvSpace *space);
+
+/**
+ * @brief Set the current solver event listener.
+ * 
+ * @param space Space.
+ * @param listener Solver event listener.
+ * @param user_arg User argument.
+ * @return Non-zero on error. Use @ref nv_get_error to get more information.
+ */
+int nvSpace_set_solver_listener(
+    nvSpace *space,
+    nvSolverListener listener,
+    void *user_arg
+);
+
+/**
+ * @brief Get the current solver event listener.
+ * 
+ * @param space Space.
+ * @return nvSolverListener * 
+ */
+nvSolverListener *nvSpace_get_solver_listener(const nvSpace *space);
 
 /**
  * @brief Set the geometry visitor callback.

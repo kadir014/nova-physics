@@ -145,7 +145,7 @@ void nv_narrow_phase(nvSpace *space) {
                         contact->remove_invoked = old_contact.remove_invoked;
                         contact->solver_info = old_contact.solver_info;
 
-                        if (space->listener) {
+                        if (space->contact_listener) {
                             nvVector2 normal_impulse = nvVector2_mul(
                                 pcp.normal, contact->solver_info.normal_impulse
                             );
@@ -170,9 +170,9 @@ void nv_narrow_phase(nvSpace *space) {
                             // Else call removed callback once
 
                             if (contact->separation < 0.0f) {
-                                if (space->listener->on_contact_persisted) {
+                                if (space->contact_listener->on_contact_persisted) {
                                     nvSpaceQueuedContactEvent queued_event = {
-                                        .callback = space->listener->on_contact_persisted,
+                                        .callback = space->contact_listener->on_contact_persisted,
                                         .event = event
                                     };
                                     nvArray_add(space->queued_contact_events, &queued_event);
@@ -180,9 +180,9 @@ void nv_narrow_phase(nvSpace *space) {
                                 contact->remove_invoked = false;
                             }
                             else if (!contact->remove_invoked) {
-                                if (space->listener->on_contact_removed) {
+                                if (space->contact_listener->on_contact_removed) {
                                     nvSpaceQueuedContactEvent queued_event = {
-                                        .callback = space->listener->on_contact_removed,
+                                        .callback = space->contact_listener->on_contact_removed,
                                         .event = event
                                     };
                                     nvArray_add(space->queued_contact_events, &queued_event);
@@ -220,10 +220,10 @@ void nv_narrow_phase(nvSpace *space) {
                         .id = contact->id
                     };
 
-                    if (space->listener && !contact->remove_invoked) {
-                        if (space->listener->on_contact_removed) {
+                    if (space->contact_listener && !contact->remove_invoked) {
+                        if (space->contact_listener->on_contact_removed) {
                             nvSpaceQueuedContactEvent queued_event = {
-                                .callback = space->listener->on_contact_removed,
+                                .callback = space->contact_listener->on_contact_removed,
                                 .event = event
                             };
                             nvArray_add(space->queued_contact_events, &queued_event);
@@ -265,8 +265,8 @@ void nv_narrow_phase(nvSpace *space) {
                 nvContact *contact = &pcp.contacts[c];
 
                 if (
-                    space->listener &&
-                    space->listener->on_contact_added &&
+                    space->contact_listener &&
+                    space->contact_listener->on_contact_added &&
                     contact->separation < 0.0f
                 ) {
                     nvVector2 normal_impulse = nvVector2_mul(
@@ -290,7 +290,7 @@ void nv_narrow_phase(nvSpace *space) {
                     };
 
                     nvSpaceQueuedContactEvent queued_event = {
-                        .callback = space->listener->on_contact_added,
+                        .callback = space->contact_listener->on_contact_added,
                         .event = event
                     };
                     nvArray_add(space->queued_contact_events, &queued_event);

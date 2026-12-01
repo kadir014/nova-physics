@@ -130,12 +130,6 @@ nvSpace *nvSpace_new() {
         .friction_mix = nvCoefficientMix_SQRT
     };
 
-    space->listener = NULL;
-    space->listener_arg = NULL;
-
-    space->visitor_poly_cb = NULL;
-    space->visitor_circle_cb = NULL;
-
     nvProfiler_reset(&space->profiler);
 
     return space;
@@ -179,8 +173,11 @@ void nvSpace_free(nvSpace *space) {
     NV_FREE(space->bvh_context.nodes);
     NV_FREE(space->bvh_context.children);
     
-    if (space->listener)
-        NV_FREE(space->listener);
+    if (space->contact_listener)
+        NV_FREE(space->contact_listener);
+
+    if (space->solver_listener)
+        NV_FREE(space->solver_listener);
 
     nvArray_free(space->queued_contact_events);
 
@@ -208,20 +205,41 @@ int nvSpace_set_contact_listener(
     nvContactListener listener,
     void *user_arg
 ) {
-    if (!space->listener) {
+    if (!space->contact_listener) {
         nvContactListener *alloc = NV_NEW(nvContactListener);
         NV_MEM_CHECKI(alloc);
-        space->listener = alloc;
+        space->contact_listener = alloc;
     }
 
-    *space->listener = listener;
-    space->listener_arg = user_arg;
+    *space->contact_listener = listener;
+    space->contact_listener_arg = user_arg;
 
     return 0;
 }
 
 nvContactListener *nvSpace_get_contact_listener(const nvSpace *space) {
-    return space->listener;
+    return space->contact_listener;
+}
+
+int nvSpace_set_solver_listener(
+    nvSpace *space,
+    nvSolverListener listener,
+    void *user_arg
+) {
+    if (!space->solver_listener) {
+        nvSolverListener *alloc = NV_NEW(nvSolverListener);
+        NV_MEM_CHECKI(alloc);
+        space->solver_listener = alloc;
+    }
+
+    *space->solver_listener = listener;
+    space->solver_listener_arg = user_arg;
+
+    return 0;
+}
+
+nvSolverListener *nvSpace_get_solver_listener(const nvSpace *space) {
+    return space->solver_listener;
 }
 
 void nvSpace_set_geometry_visitor_callbacks(
@@ -693,9 +711,9 @@ void nvSpace_step(nvSpace *space, nv_float dt) {
         1. Integrate accelerations
         2. Broadphase
         3. Narrowphase
-        4. Solve constraints (PGS + Baumgarte)
-        5. Integrate velocities
-        6. Contact position correction (NGS)
+        4. Sort contact pairs
+        5. Solve constraints
+        6. Integrate velocities
     */
 
     NV_TRACY_ZONE_START;
@@ -752,6 +770,7 @@ void nvSpace_step(nvSpace *space, nv_float dt) {
         NV_PROFILER_STOP(timer, space->profiler.narrowphase);
 
         // Call contact callbacks before solving & integrating
+        NV_PROFILER_START(timer);
         for (size_t event_i = 0; event_i < space->queued_contact_events->size; event_i++) {
             nvSpaceQueuedContactEvent event = NV_ARRAY_AT(
                 space->queued_contact_events,
@@ -759,8 +778,9 @@ void nvSpace_step(nvSpace *space, nv_float dt) {
                 nvSpaceQueuedContactEvent
             );
 
-            event.callback(space, event.event, space->listener_arg);
+            event.callback(space, event.event, space->contact_listener_arg);
         }
+        NV_PROFILER_STOP(timer, space->profiler.dispatch_contact_events);
 
         /*
             Sort Contacts
@@ -776,6 +796,15 @@ void nvSpace_step(nvSpace *space, nv_float dt) {
         contact_i = 0;
         while (nvHashMap_iter(space->contacts, &contact_i, &contact_v)) {
             nvPersistentContactPair *pcp = contact_v;
+
+            if (space->solver_listener && space->solver_listener->presolve) {
+                nv_bool ret = space->solver_listener->presolve(
+                    space, pcp, space->solver_listener_arg
+                );
+
+                if (!ret)
+                    continue;
+            }
 
             nvSortedContactPair sorted_contact = {
                 .id = pcp->id,
@@ -849,6 +878,23 @@ void nvSpace_step(nvSpace *space, nv_float dt) {
             }
         }
         NV_PROFILER_STOP(timer, space->profiler.solve_velocities);
+
+        // Dispatch post-solve events
+        NV_PROFILER_START(timer);
+        if (space->solver_listener && space->solver_listener->postsolve) {
+            for (size_t pcp_i = 0; pcp_i < space->sorted_contacts->size; pcp_i++) {
+                nvPersistentContactPair *pcp = NV_ARRAY_PTR_AT(space->sorted_contacts, pcp_i, nvSortedContactPair)->pcp;
+
+                nv_bool ret = space->solver_listener->postsolve(
+                    space, pcp, space->solver_listener_arg
+                );
+
+                // TODO: What should postsolve return behavior be?
+                //if (!ret)
+                //    continue;
+            }
+        }
+        NV_PROFILER_STOP(timer, space->profiler.dispatch_postsolve_events);
 
         /*
             Integrate velocities
@@ -1250,8 +1296,12 @@ size_t nvSpace_total_memory_used(nvSpace *space) {
     size += sizeof(nvSpace);
 
     // nvSpace->contact_listener
-    if (space->listener)
+    if (space->contact_listener)
         size += sizeof(nvContactListener);
+
+    // nvSpace->solver_listener
+    if (space->solver_listener)
+        size += sizeof(nvSolverListener);
 
     // nvSpace->bodies
     size += nvRefArray_total_memory_used(space->bodies);

@@ -57,7 +57,7 @@ typedef struct {
 
 
 /**
- * @brief Collision information structure that persists across frames.
+ * @brief Collision manifold information structure that persists across frames.
  */
 typedef struct {
     nvVector2 normal; /**< Normal axis of collision. */
@@ -150,7 +150,7 @@ void nvPersistentContactPair_remove(
 
 
 /**
- * @brief Contact event information.
+ * @brief Contact lifecycle event information.
  */
 typedef struct {
     nvRigidBody *body_a; /**< Body A. */
@@ -165,17 +165,42 @@ typedef struct {
     nv_uint64 id; /**< Contact feature ID. */
 } nvContactEvent;
 
-typedef void (*nvContactListenerCallback)(struct nvSpace *space, nvContactEvent event, void *user_arg);
+typedef void (*nvContactListenerCallback)(
+    struct nvSpace *space,
+    nvContactEvent event,
+    void *user_arg
+);
 
 /**
- * @brief Contact event listener.
+ * @brief Contact lifecycle event listener.
  */
 typedef struct {
     nvContactListenerCallback on_contact_added; /**< This function is called the first frame where a contact point is detected.
                                                      Since it's not solved yet, impulse information is zeros. */
-    nvContactListenerCallback on_contact_persisted; /**< This function is called every frame when a contact point persist across frames. */
-    nvContactListenerCallback on_contact_removed; /**< This function is called the first frame when a contact point no longer exists. */
+    nvContactListenerCallback on_contact_persisted; /**< This function is called every frame when a contact point persisted from the previous frame. */
+    nvContactListenerCallback on_contact_removed; /**< This function is called the first frame when a contact point was removed,
+                                                       for example because of the collision separating. */
 } nvContactListener;
+
+
+typedef nv_bool (*nvSolverListenerCallback)(
+    struct nvSpace *space,
+    nvPersistentContactPair *pcp,
+    void *user_arg
+);
+
+/**
+ * @brief Solver event listener.
+ */
+typedef struct {
+    nvSolverListenerCallback presolve; /**< This function is called before the space starts solving constraints.
+                                            
+                                            Returning false rejects collision resolution for this contact pair
+                                            during the current simulation step.
+                                            The contact pair remains active and can generate subsequent contact
+                                            lifecycle events (It's not removed). */
+    nvSolverListenerCallback postsolve; /**< This function is called after the space finishes solving constraints. */
+} nvSolverListener;
 
 
 #endif

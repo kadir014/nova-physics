@@ -26,23 +26,28 @@
  */
 typedef struct {
     double step; /**< Time spent in one simulation step. */
-    double broadphase; /**< Time spent for broadphase. */
+    double broadphase; /**< Total time spent for broadphase (BVH build + traverse + finalization). */
     double broadphase_finalize; /**< Time spent finalizing broadphase. */
     double bvh_build; /**< Time spent building BVH-tree. */
     double bvh_traverse; /**< Time spent traversing BVH-tree. */
     double narrowphase; /**< Time spent for narrowphase. */
-    double contact_sort;
+    double dispatch_contact_events; /**< Time spent dispatching contact events. */
+    double contact_sort; /**< Time spent sorting contact pairs. */
     double integrate_accelerations; /**< Time spent integrating accelerations. */
     double presolve; /**< Time spent preparing constraints for solving. */
     double warmstart; /**< Time spent warmstarting constraints. */
     double solve_velocities; /**< Time spent solving velocity constraints. */
-    double solve_positions; /**< Time spent for NGS. */
+    double dispatch_postsolve_events; /**< Time spent dispatching postsolve events. */
     double integrate_velocities; /**< Time spent integrating velocities. */
     double casts; /**< Total amount of time spent for casts. */
     double queries; /**< Total amount of time spent for spatial queries. */
 } nvProfiler;
 
-
+/**
+ * @brief Reset profiler timings.
+ * 
+ * @param profiler Profiler.
+ */
 static inline void nvProfiler_reset(nvProfiler *profiler) {
     profiler->step = 0.0;
     profiler->broadphase = 0.0;
@@ -50,15 +55,48 @@ static inline void nvProfiler_reset(nvProfiler *profiler) {
     profiler->bvh_build = 0.0;
     profiler->bvh_traverse = 0.0;
     profiler->narrowphase = 0.0;
+    profiler->dispatch_contact_events = 0.0;
     profiler->contact_sort = 0.0;
     profiler->integrate_accelerations = 0.0;
     profiler->presolve = 0.0;
     profiler->warmstart = 0.0;
     profiler->solve_velocities = 0.0;
-    profiler->solve_positions = 0.0;
+    profiler->dispatch_postsolve_events = 0.0;
     profiler->integrate_velocities = 0.0;
     profiler->casts = 0.0;
     profiler->queries = 0.0;
+}
+
+/**
+ * @brief Get percentages of each timing in reference to one simulation step.
+ * 
+ * @param profiler Profiler.
+ * @return nvProfiler
+ */
+static inline nvProfiler nvProfiler_get_percentages(const nvProfiler *profiler) {
+    nvProfiler percs = {0};
+
+    percs.step = 1.0;
+    percs.broadphase = profiler->broadphase / percs.step;
+    percs.broadphase_finalize = profiler->broadphase_finalize / percs.step;
+    percs.bvh_build = profiler->bvh_build / percs.step;
+    percs.bvh_traverse = profiler->bvh_traverse / percs.step;
+    percs.narrowphase = profiler->narrowphase / percs.step;
+    percs.dispatch_contact_events = profiler->dispatch_contact_events / percs.step;
+    percs.contact_sort = profiler->contact_sort / percs.step;
+    percs.integrate_accelerations = profiler->integrate_accelerations / percs.step;
+    percs.presolve = profiler->presolve / percs.step;
+    percs.warmstart = profiler->warmstart / percs.step;
+    percs.solve_velocities = profiler->solve_velocities / percs.step;
+    percs.dispatch_postsolve_events = profiler->dispatch_postsolve_events / percs.step;
+    percs.integrate_velocities = profiler->integrate_velocities / percs.step;
+
+    // Cast & queries are decoupled from simulation
+    // however, provide percentages just for consistency
+    percs.casts = profiler->casts / percs.step;
+    percs.queries = profiler->queries / percs.step;
+
+    return percs;
 }
 
 
