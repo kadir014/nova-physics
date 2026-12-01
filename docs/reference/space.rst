@@ -27,6 +27,10 @@ Methods
 
 .. doxygenfunction:: nvSpace_get_contact_listener
 
+.. doxygenfunction:: nvSpace_set_solver_listener
+
+.. doxygenfunction:: nvSpace_get_solver_listener
+
 .. doxygenfunction:: nvSpace_set_geometry_visitor_callbacks
 
 .. doxygenfunction:: nvSpace_visit_geometry
