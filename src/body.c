@@ -552,6 +552,10 @@ void nvRigidBody_integrate_accelerations(
     nv_float angular_acceleration = body->torque * body->invinertia;
     body->angular_velocity += angular_acceleration * dt;
 
+    // Reset force accumulators
+    body->force = nvVector2_zero;
+    body->torque = 0.0f;
+
     /*
         Apply damping
 
@@ -592,9 +596,6 @@ void nvRigidBody_integrate_velocities(nvRigidBody *body, nv_float dt) {
         θ = ω * Δt
     */
     body->angle += body->angular_velocity * dt;
-
-    body->force = nvVector2_zero;
-    body->torque = 0.0f;
 
     NV_TRACY_ZONE_END;
 }
