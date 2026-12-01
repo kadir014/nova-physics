@@ -18,7 +18,7 @@
 
 
 #define NV_PROFILER_HISTORY 120 // frames
-#define NV_PROFILER_SERIES_COUNT 15 // graph categories
+#define NV_PROFILER_SERIES_COUNT 16 // graph categories
 #define NV_PROFILER_SERIES_LAST_N_FRAMES_MEAN 15 // mean of last N frames for one category
 
 
@@ -312,7 +312,8 @@ void nv_profiler_window(
         _NV_PG_SERIES(presolve, "Presolve", 255, 220, 70),
         _NV_PG_SERIES(warmstart, "Warmstart", 190, 220, 70),
         _NV_PG_SERIES(solve_velocities, "Solve velocities", 190, 90, 255),
-        _NV_PG_SERIES(solve_positions, "Solve positions", 255, 80, 210),
+        _NV_PG_SERIES(dispatch_contact_events, "Dispatch contact", 151, 204, 184),
+        _NV_PG_SERIES(dispatch_postsolve_events, "Dispatch postsolve", 151, 204, 184),
         _NV_PG_SERIES(integrate_velocities, "Integrate velocities", 150, 100, 255),
         _NV_PG_SERIES(casts, "Casts", 255, 130, 170),
         _NV_PG_SERIES(queries, "Queries", 196, 161, 240)

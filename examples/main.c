@@ -19,12 +19,15 @@
 #include "demos/demo_pyramid.h"
 #include "demos/demo_softbody.h"
 #include "demos/demo_rocks.h"
-#include "demos/demo_contact_event.h"
 #include "demos/demo_tiles.h"
 
 #include "demos/demo_distance_constraint.h"
 #include "demos/demo_hinge_constraint.h"
 #include "demos/demo_spline_constraint.h"
+
+#include "demos/demo_solver_events.h"
+#include "demos/demo_one_way_platform.h"
+#include "demos/demo_contact_removal.h"
 
 #include "demos/demo_bouncing.h"
 #include "demos/demo_friction.h"
@@ -94,12 +97,14 @@ void ExampleContext_reset(ExampleContext *example) {
     nvSpace_set_gravity(example->space, NV_VECTOR2(0.0f, 9.81f));
     
     example->mouse_cons = NULL;
-
     example->step = 0;
 
-    if (example->space->listener)
-        NV_FREE(example->space->listener);
-    example->space->listener = NULL;
+    nvContactListener contact_listener = {0};
+    nvSpace_set_contact_listener(example->space, contact_listener, NULL);
+
+    nvSolverListener solver_listener = {0};
+    nvSpace_set_solver_listener(example->space, solver_listener, NULL);
+    
     example_entries[current_example].setup(example);
 }
 
@@ -639,14 +644,18 @@ int main(int argc, char *argv[]) {
     ExampleEntry_register("Compound", Compound_setup, Compound_update);
     ExampleEntry_register("Pyramid", Pyramid_setup, Pyramid_update);
     ExampleEntry_register("Rocks", Rocks_setup, Rocks_update);
-    ExampleEntry_register("SoftBody", SoftBody_setup, SoftBody_update);
-    ExampleEntry_register("Contact Events", ContactEvent_setup, ContactEvent_update);
+    ExampleEntry_register("Soft Bodies", SoftBody_setup, SoftBody_update);
     ExampleEntry_register("Tiles", Tiles_setup, Tiles_update);
 
     // Constraint demos
     ExampleEntry_register("Distance Constraint", DistanceConstraint_setup, DistanceConstraint_update);
     ExampleEntry_register("Hinge Constraint", HingeConstraint_setup, HingeConstraint_update);
     ExampleEntry_register("Spline Constraint", SplineConstraint_setup, SplineConstraint_update);
+
+    // Event demos
+    ExampleEntry_register("Solver Events", SolverEvents_setup, SolverEvents_update);
+    ExampleEntry_register("One Way Platform", OneWayPlatform_setup, OneWayPlatform_update);
+    ExampleEntry_register("Removal", ContactRemoval_setup, ContactRemoval_update);
 
     // Material demos
     ExampleEntry_register("Bouncing", Bouncing_setup, Bouncing_update);
@@ -671,20 +680,22 @@ int main(int argc, char *argv[]) {
 
     // TODO: OH MY GOD PLEASE FIND A MORE ELEGANT SOLUTION
     int row_i = 0;
-    int row0[] = {row_i++, row_i++, row_i++, row_i++, row_i++, row_i++, row_i++};
+    int row0[] = {row_i++, row_i++, row_i++, row_i++, row_i++, row_i++};
     int row1[] = {row_i++, row_i++, row_i++};
-    int row2[] = {row_i++, row_i++, row_i++, row_i++, row_i++};
-    int row3[] = {row_i++, row_i++, row_i++};
-    int row4[] = {row_i++, row_i++, row_i++, row_i++, row_i++};
+    int row2[] = {row_i++, row_i++, row_i++};
+    int row3[] = {row_i++, row_i++, row_i++, row_i++, row_i++};
+    int row4[] = {row_i++, row_i++, row_i++};
+    int row5[] = {row_i++, row_i++, row_i++, row_i++, row_i++};
 
-    #define CATEGORIES 5
+    #define CATEGORIES 6
     int *categories[CATEGORIES];
     size_t row_sizes[CATEGORIES] = {
         sizeof(row0) / sizeof(int),
         sizeof(row1) / sizeof(int),
         sizeof(row2) / sizeof(int),
         sizeof(row3) / sizeof(int),
-        sizeof(row4) / sizeof(int)
+        sizeof(row4) / sizeof(int),
+        sizeof(row5) / sizeof(int)
     };
     size_t demo_rows = CATEGORIES;
     categories[0] = row0;
@@ -692,9 +703,11 @@ int main(int argc, char *argv[]) {
     categories[2] = row2;
     categories[3] = row3;
     categories[4] = row4;
+    categories[5] = row5;
     char *category_names[CATEGORIES] = {
         "General",
         "Constraints",
+        "Events",
         "Material",
         "Query & Casts",
         "Stress Testing"
