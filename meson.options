@@ -46,3 +46,10 @@ option(
     value: false,
     description: 'Build with Tracy profiler, off by default.'
 )
+
+option(
+    'build_mpm_extension',
+    type: 'boolean',
+    value: false,
+    description: 'Build the MPM extension, off by default.'
+)

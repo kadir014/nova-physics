@@ -126,6 +126,27 @@ libnova = library(
     install: true
 )
 
+link_against = [libnova]
+
+if get_option('build_mpm_extension')
+    mpm_src = [
+        'src/extensions/mpm/space.c'
+    ]
+
+    libnovampm = library(
+        'novampm',
+        sources: mpm_src,
+        include_directories: nova_includes,
+        c_args: c_args,
+        cpp_args: cpp_args,
+        link_args: link_args,
+        install: true,
+        link_with: libnova
+    )
+
+    link_against += [libnovampm]
+endif
+
 python = find_program('python3', 'python')
 
 if get_option('build_examples') and not IS_WASM
@@ -163,7 +184,7 @@ if get_option('build_examples') and not IS_WASM
         c_args: c_args,
         link_args: link_args,
         dependencies: examples_deps,
-        link_with: libnova
+        link_with: link_against
     )
 
     r = run_command(python, 'scripts/copy_assets.py')
@@ -189,7 +210,7 @@ if get_option('build_benchmarks') and not IS_WASM
         include_directories: benchmarks_includes,
         c_args: c_args,
         link_args: link_args,
-        link_with: libnova
+        link_with: link_against
     )
 
 endif
@@ -210,7 +231,7 @@ if get_option('build_tests') and not IS_WASM
         include_directories: tests_includes,
         c_args: c_args,
         link_args: link_args,
-        link_with: libnova
+        link_with: link_against
     )
 
 endif

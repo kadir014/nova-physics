@@ -270,5 +270,16 @@ static inline nv_bool nvVector2_is_valid(nvVector2 v) {
     return isfinite(v.x) && isfinite(v.y);
 }
 
+/**
+ * @brief Component-wise scalar exponent of vector.
+ * 
+ * @param v Vector.
+ * @param s Scalar.
+ * @return nvVector2
+ */
+static inline nvVector2 nvVector2_pow(nvVector2 v, nv_float s) {
+    return NV_VECTOR2(nv_pow(v.x, s), nv_pow(v.y, s));
+}
+
 
 #endif
