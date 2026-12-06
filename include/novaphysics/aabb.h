@@ -63,5 +63,24 @@ static inline nvAABB nvAABB_inflate(nvAABB aabb, nv_float amount) {
     };
 }
 
+/**
+ * @brief Is the AABB valid?
+ * 
+ * @param aabb AABB
+ * @return nv_bool 
+ */
+static inline nv_bool nvAABB_is_valid(nvAABB aabb) {
+    nv_bool finite = (
+        isfinite(aabb.min_x) &&
+        isfinite(aabb.min_y) &&
+        isfinite(aabb.max_x) &&
+        isfinite(aabb.max_y)
+    );
+
+    nv_bool ordered = aabb.max_x >= aabb.min_x && aabb.max_y >= aabb.min_y;
+
+    return finite && ordered;
+}
+
 
 #endif
