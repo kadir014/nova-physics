@@ -55,7 +55,7 @@ void Pyramid_setup(ExampleContext *example) {
 void Pyramid_update(ExampleContext *example) {
     char display_buf[8];
     const float ratio[] = {0.25f, 0.62f, 0.13f};
-    bool changed = false;
+    nv_bool changed = false;
 
     {
         nk_layout_row(example->ui_ctx, NK_DYNAMIC, 16, 3, ratio);

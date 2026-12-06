@@ -45,6 +45,10 @@
 #include "demos/demo_compounds.h"
 #include "demos/demo_far_world.h"
 
+#include "demos/demo_mpm_paddle.h"
+#include "demos/demo_mpm_utube.h"
+#include "demos/demo_mpm_elasticrod.h"
+
 /**
  * @file examples/main.c
  * 
@@ -56,8 +60,8 @@
 #define NUKLEAR_MAX_VERTEX_MEMORY  (1024 * 1024)
 #define NUKLEAR_MAX_ELEMENT_MEMORY (512 * 1024)
 
-// 500,000 * 24 * 4(bytes) = ~45 MBs of pre allocated vertex memory
-#define EXAMPLE_MAX_TRIANGlES 500000
+// 1,048,576 * 24 * 4(bytes) = ~96 MBs of pre allocated vertex memory
+#define EXAMPLE_MAX_TRIANGlES (1024 * 1024)
 #define EXAMPLE_MAX_TRI_VERTICES EXAMPLE_MAX_TRIANGlES * 6
 #define EXAMPLE_MAX_TRI_COLORS EXAMPLE_MAX_TRIANGlES * 4 * 3
 #define EXAMPLE_MAX_LINE_VERTICES EXAMPLE_MAX_TRIANGlES * 2
@@ -104,6 +108,10 @@ void ExampleContext_reset(ExampleContext *example) {
 
     nvSolverListener solver_listener = {0};
     nvSpace_set_solver_listener(example->space, solver_listener, NULL);
+
+    #ifdef NV_MPM_EXTENSION
+        nvMPMSpace_clear(example->mpm);
+    #endif
     
     example_entries[current_example].setup(example);
 }
@@ -182,14 +190,24 @@ void setup_ui(ExampleContext *example) {
     example->ui_ctx->style.tab.node_minimize_button.hover = nk_style_item_color(nk_rgba(0, 0, 0, 0));
     example->ui_ctx->style.tab.indent = 12.0;
 
+    // for nuklear to handle non-ascii characters too
+    static const nk_rune non_ascii_ranges[] = {
+        0x0020, 0x00FF, // Basic Latin + Latin-1 Supplement
+        0x0370, 0x03FF, // Greek and Coptic
+        0               // Must be 0-terminated
+    };
+
     struct nk_font_atlas *atlas;
     nk_sdl_font_stash_begin(&atlas);
     struct nk_font *font;
 
+    struct nk_font_config config = nk_font_config(16.0f);
+    config.range = non_ascii_ranges;
+
     FILE *f = fopen("assets/FiraCode-Medium.ttf", "r");
     if (f) {
         fclose(f);
-        font = nk_font_atlas_add_from_file(atlas, "assets/FiraCode-Medium.ttf", 16, NULL);
+        font = nk_font_atlas_add_from_file(atlas, "assets/FiraCode-Medium.ttf", 16, &config);
     }
     else {
         // Try root/examples/
@@ -197,11 +215,11 @@ void setup_ui(ExampleContext *example) {
 
         if (f) {
             fclose(f);
-            font = nk_font_atlas_add_from_file(atlas, "../examples/assets/FiraCode-Medium.ttf", 16, NULL);
+            font = nk_font_atlas_add_from_file(atlas, "../examples/assets/FiraCode-Medium.ttf", 16, &config);
         }
         // Couldn't find the font anywhere, fallback to default
         else {
-            font = nk_font_atlas_add_default(atlas, 16, NULL);
+            font = nk_font_atlas_add_default(atlas, 16, &config);
             printf("Couldn't access 'assets/FiraCode-Medium.ttf', using the default font.\n");
         }
     }
@@ -571,6 +589,24 @@ int main(int argc, char *argv[]) {
 
     example.space = nvSpace_new();
 
+    #ifdef NV_MPM_EXTENSION
+        example.mpm = nvMPMSpace_new(
+            (nvAABB){0.0f, 0.0f, 120.0f, 100.0f},
+            1.0,
+            50000
+        );
+        if (!example.mpm) {
+            fprintf(stderr, nv_get_error());
+            return EXIT_FAILURE;
+        }
+        example.mpm->gravity.y *= 1.0f;
+    #endif
+
+    nv_float mpm_brush_radius = 2.0f;
+    int draw_mpm_particles = 1;
+    int draw_mpm_bound = 1;
+    int draw_mpm_cells = 0;
+
     nvSpace_set_geometry_visitor_callbacks(example.space, polygon_visitor, circle_visitor);
 
     int space_paused = 0;
@@ -676,6 +712,11 @@ int main(int argc, char *argv[]) {
     ExampleEntry_register("Compounds", Compounds_setup, Compounds_update);
     ExampleEntry_register("Far World", FarWorld_setup, FarWorld_update);
 
+    // MPM extension demos
+    ExampleEntry_register("Paddle", MPMPaddle_setup, MPMPaddle_update);
+    ExampleEntry_register("U-Tube", MPMUTube_setup, MPMUTube_update);
+    ExampleEntry_register("Elastic Rod", MPMElasticRod_setup, MPMElasticRod_update);
+
     current_example = 2;
 
     // TODO: OH MY GOD PLEASE FIND A MORE ELEGANT SOLUTION
@@ -686,8 +727,9 @@ int main(int argc, char *argv[]) {
     int row3[] = {row_i++, row_i++, row_i++, row_i++, row_i++};
     int row4[] = {row_i++, row_i++, row_i++};
     int row5[] = {row_i++, row_i++, row_i++, row_i++, row_i++};
+    int row6[] = {row_i++, row_i++, row_i++};
 
-    #define CATEGORIES 6
+    #define CATEGORIES 7
     int *categories[CATEGORIES];
     size_t row_sizes[CATEGORIES] = {
         sizeof(row0) / sizeof(int),
@@ -695,7 +737,8 @@ int main(int argc, char *argv[]) {
         sizeof(row2) / sizeof(int),
         sizeof(row3) / sizeof(int),
         sizeof(row4) / sizeof(int),
-        sizeof(row5) / sizeof(int)
+        sizeof(row5) / sizeof(int),
+        sizeof(row6) / sizeof(int)
     };
     size_t demo_rows = CATEGORIES;
     categories[0] = row0;
@@ -704,13 +747,15 @@ int main(int argc, char *argv[]) {
     categories[3] = row3;
     categories[4] = row4;
     categories[5] = row5;
+    categories[6] = row6;
     char *category_names[CATEGORIES] = {
         "General",
         "Constraints",
         "Events",
         "Material",
         "Query & Casts",
-        "Stress Testing"
+        "Stress Testing",
+        "MPM Extension"
     };
 
     example_entries[current_example].setup(&example);
@@ -911,9 +956,10 @@ int main(int argc, char *argv[]) {
                     nvRigidBodyInitializer f2init = nvRigidBodyInitializer_default;
                     f2init.type = nvRigidBodyType_DYNAMIC;
                     f2init.position = example.before_zoom;
+                    f2init.material.density = 1.0f;
                     nvRigidBody *f2box = nvRigidBody_new(f2init);
 
-                    nvShape *f2box_shape = nvCircleShape_new(nvVector2_zero, 1.0f);
+                    nvShape *f2box_shape = nvCircleShape_new(nvVector2_zero, 5.0f);
                     nvRigidBody_add_shape(f2box, f2box_shape);
 
                     nvSpace_add_rigidbody(example.space, f2box);
@@ -1120,6 +1166,80 @@ int main(int argc, char *argv[]) {
 
                 nk_tree_pop(example.ui_ctx);
             }
+
+            #ifdef NV_MPM_EXTENSION
+                if (nk_tree_push(example.ui_ctx, NK_TREE_TAB, "MPM Extension", NK_MINIMIZED)) {
+                    nvSpaceSettings *settings = &example.space->settings;
+                    {
+                        nk_layout_row(example.ui_ctx, NK_DYNAMIC, 16, 3, ratio);
+
+                        nk_label(example.ui_ctx, "Gravity", NK_TEXT_LEFT);
+
+                        nk_slider_float(example.ui_ctx, 0.0f, (float *)&example.mpm->gravity.y, 50.0f, 0.005f);
+                        
+                        sprintf(display_buf, "%3.2f", example.mpm->gravity.y);
+                        nk_label(example.ui_ctx, display_buf, NK_TEXT_LEFT);
+                    }
+
+                    nk_layout_row_dynamic(example.ui_ctx, 16, 1);
+
+                    nk_checkbox_label(example.ui_ctx, "Draw Particles", &draw_mpm_particles);
+                    nk_checkbox_label(example.ui_ctx, "Draw Grid Bounds", &draw_mpm_bound);
+                    nk_checkbox_label(example.ui_ctx, "Draw Grid Cells", &draw_mpm_cells);
+
+                    nk_layout_row_dynamic(example.ui_ctx, 8, 1);
+                    nk_spacer(example.ui_ctx);
+
+                    char text_buf[64];
+
+                    sprintf(text_buf, "Cell Size: %.2f", example.mpm->cell_size);
+                    nk_layout_row_dynamic(example.ui_ctx, 20, 1);
+                    nk_label(example.ui_ctx, text_buf, NK_TEXT_LEFT);
+
+                    sprintf(text_buf, "Cells: %llux%llu", (unsigned long long)example.mpm->grid_width, (unsigned long long)example.mpm->grid_height);
+                    nk_layout_row_dynamic(example.ui_ctx, 20, 1);
+                    nk_label(example.ui_ctx, text_buf, NK_TEXT_LEFT);
+
+                    sprintf(text_buf, "Particles: %llu", (unsigned long long)example.mpm->n_particles);
+                    nk_layout_row_dynamic(example.ui_ctx, 20, 1);
+                    nk_label(example.ui_ctx, text_buf, NK_TEXT_LEFT);
+
+                    size_t memory_b = nvMPMSpace_total_memory_used(example.mpm);
+                    double memory_mb = (double)memory_b / 1024.0 / 1024.0;
+                    sprintf(text_buf, "Memory: %.2f MB", memory_mb);
+                    nk_layout_row_dynamic(example.ui_ctx, 20, 1);
+                    nk_label(example.ui_ctx, text_buf, NK_TEXT_LEFT);
+
+                    nk_layout_row_dynamic(example.ui_ctx, 4, 1);
+                    nk_spacer(example.ui_ctx);
+
+                    if (nk_tree_push(example.ui_ctx, NK_TREE_TAB, "Profiler", NK_MINIMIZED)) {
+                        nk_layout_row_dynamic(example.ui_ctx, 16, 1);
+
+                        sprintf(text_buf, "Step: %.3fms", (example.mpm->profiler.step) * 1000.0);
+                        nk_label(example.ui_ctx, text_buf, NK_TEXT_LEFT);
+
+                        sprintf(text_buf, "P2G Scatter: %.3fms", (example.mpm->profiler.p2g_scatter) * 1000.0);
+                        nk_label(example.ui_ctx, text_buf, NK_TEXT_LEFT);
+
+                        sprintf(text_buf, "P2G Material: %.3fms", (example.mpm->profiler.p2g_material) * 1000.0);
+                        nk_label(example.ui_ctx, text_buf, NK_TEXT_LEFT);
+
+                        sprintf(text_buf, "Grid Velocity: %.3fms", (example.mpm->profiler.grid_velocity) * 1000.0);
+                        nk_label(example.ui_ctx, text_buf, NK_TEXT_LEFT);
+
+                        sprintf(text_buf, "Two-way Coupling: %.3fms", (example.mpm->profiler.two_way_coupling) * 1000.0);
+                        nk_label(example.ui_ctx, text_buf, NK_TEXT_LEFT);
+
+                        sprintf(text_buf, "G2P: %.3fms", (example.mpm->profiler.g2p) * 1000.0);
+                        nk_label(example.ui_ctx, text_buf, NK_TEXT_LEFT);
+
+                        nk_tree_pop(example.ui_ctx);
+                    }
+
+                    nk_tree_pop(example.ui_ctx);
+                }
+            #endif
         }
         nk_end(example.ui_ctx);
 
@@ -1474,8 +1594,8 @@ int main(int argc, char *argv[]) {
         ) {
             example_entries[current_example].update(&example);
 
-            // The raycast timing get reset before the UI is drawn again.
-            raycast_profiler = example.space->profiler.casts;
+            // The spacial query timings get reset before the UI is drawn again.
+            raycast_profiler = example.space->profiler.casts + example.space->profiler.queries;
         }
         nk_end(example.ui_ctx);
 
@@ -1502,6 +1622,22 @@ int main(int argc, char *argv[]) {
             profiler_sample = example.space->profiler;
             profiler_sample.casts += profiler_casts;
             profiler_sample.queries += profiler_queries;
+
+            #ifdef NV_MPM_EXTENSION
+                nvMPMSpace_step(example.mpm, example.space, space_dt, 5);
+
+                int dx, dy;
+                nv_uint32 btns = SDL_GetRelativeMouseState(&dx, &dy);
+                nvVector2 rel = NV_VECTOR2((nv_float)dx, (nv_float)dy);
+                if (btns & SDL_BUTTON(SDL_BUTTON_RIGHT))
+                    nvMPMSpace_apply_brush(
+                        example.mpm,
+                        example.before_zoom,
+                        mpm_brush_radius,
+                        rel,
+                        nvMPMBrushType_DRAG
+                    );
+            #endif
         }
         else {
             NV_TRACY_FRAMEMARK;
@@ -2217,6 +2353,195 @@ int main(int argc, char *argv[]) {
                 NV_FREE(depths);
             }
         }
+
+        // Draw MPM
+        #ifdef NV_MPM_EXTENSION
+        {
+            // TODO: nvMPMSpace property
+            nv_float boundary = 3.0f * example.mpm->cell_size;
+
+            /* Draw particles */
+            if (draw_mpm_particles) {
+                for (size_t i = 0; i < example.mpm->n_particles; i++) {
+                    nvVector2 p = example.mpm->particles.position[i];
+
+                    p = world_to_screen(&example, p);
+                    nv_float particle_size = 3.0f;
+                    nvVector2 p1 = nvVector2_add(p, NV_VECTOR2(particle_size, 0.0f));
+                    nvVector2 p2 = nvVector2_add(p, NV_VECTOR2(particle_size, particle_size));
+                    nvVector2 p3 = nvVector2_add(p, NV_VECTOR2(0.0f, particle_size));
+
+                    p = normalize_coords(&example, p);
+                    p1 = normalize_coords(&example, p1);
+                    p2 = normalize_coords(&example, p2);
+                    p3 = normalize_coords(&example, p3);
+
+                    FColor color;
+                    if (example.mpm->particles.material[i] == nvMPMMaterial_ELASTIC) {
+                        //color = (FColor){.r=0.1f, .g=1.0f, .b=0.6f, .a=0.75f};
+
+                        nv_float Fdet = nvMatrix2_determinant(example.mpm->particles.F[i]);
+
+                        if (Fdet > 0) {
+                            color = FColor_lerp(
+                                (FColor){0.572, 0.890, 0.349, 1.0},
+                                (FColor){0.290, 0.627, 0.658, 1.0},
+                                Fdet * 0.5
+                            );
+                        }
+                        else {
+                            color = FColor_lerp(
+                                (FColor){1.0, 0.0, 0.0, 1.0},
+                                (FColor){0.0, 1.0, 0.0, 1.0},
+                                nv_fabs(Fdet) * 0.5
+                            );
+                        }
+                    }
+                    else if (example.mpm->particles.material[i] == nvMPMMaterial_FLUID) {
+                        nvVector2 position = example.mpm->particles.position[i];
+                        nvVector2 velocity = example.mpm->particles.velocity[i];
+                        nv_float speed = nvVector2_len(velocity);
+
+                        nvVector2 grid_position = NV_VECTOR2(
+                            (position.x - example.mpm->grid_origin.x) / example.mpm->cell_size,
+                            (position.y - example.mpm->grid_origin.y) / example.mpm->cell_size
+                        );
+                        nv_uint32 cell_idx_x = (nv_uint32)grid_position.x;
+                        nv_uint32 cell_idx_y = (nv_uint32)grid_position.y;
+                        nv_uint32 cell_idx = cell_idx_y * example.mpm->grid_width + cell_idx_x;
+                        nv_float cell_mass = example.mpm->cells.mass[cell_idx];
+
+                        nvMatrix2 C = example.mpm->particles.C[i];
+
+                        nv_float curl = C.m[1] - C.m[2];
+
+                        nv_float divergence = C.m[0] + C.m[3];
+
+                        nv_float frobenius_norm = nv_sqrt(
+                            C.m[0] * C.m[0] +
+                            C.m[1] * C.m[1] +
+                            C.m[2] * C.m[2] +
+                            C.m[3] * C.m[3]
+                        );
+
+
+                        nv_float shear = 0.5f * (C.m[1] + C.m[2]);
+
+                        cell_mass *= 0.07f;
+                        cell_mass = nv_pow(6.0f, cell_mass) - 1.0f;
+                        cell_mass = nv_fclamp(cell_mass, 0.0f, 1.0f);
+                        if (cell_mass > 0.0f) {
+                            color = FColor_lerp(
+                                (FColor){0.325, 0.278, 0.960, 1.0},
+                                (FColor){1.0, 1.0, 1.0, 1.0},
+                                1.0f - cell_mass
+                            );
+                        }
+                        else {
+                            color = FColor_lerp(
+                                (FColor){0.0, 1.0, 0.0, 1.0},
+                                (FColor){1.0, 0.0, 0.0, 1.0},
+                                nv_fabs(shear) * 0.5f
+                            );
+                        }
+
+                        //color.r += nv_fabs(curl) * 0.01;
+                        color.g += nv_fabs(speed) * 0.01;
+                    }
+
+                    ADD_TRIANGLE(p.x, p.y, p1.x, p1.y, p2.x, p2.y, color.r, color.g, color.b, color.a);
+                    ADD_TRIANGLE(p.x, p.y, p3.x, p3.y, p2.x, p2.y, color.r, color.g, color.b, color.a);
+                }
+            }
+
+            /* Draw grid */
+            if (draw_mpm_bound) {
+                nvAABB domain0 = {
+                    example.mpm->grid_origin.x,
+                    example.mpm->grid_origin.y,
+                    (nv_float)example.mpm->grid_width * example.mpm->cell_size,
+                    (nv_float)example.mpm->grid_height * example.mpm->cell_size
+                };
+                draw_aabb(&example, domain0, (FColor){1.0f, 1.0f, 1.0f, 0.15f});
+
+                nvAABB domain = {
+                    example.mpm->grid_origin.x + boundary,
+                    example.mpm->grid_origin.y + boundary,
+                    (nv_float)example.mpm->grid_width * example.mpm->cell_size - boundary,
+                    (nv_float)example.mpm->grid_height * example.mpm->cell_size - boundary
+                };
+                draw_aabb(&example, domain, (FColor){1.0f, 1.0f, 1.0f, 0.5f});
+
+                /* Draw brush */
+                nv_uint32 btns = SDL_GetMouseState(NULL, NULL);
+                if (btns & SDL_BUTTON(SDL_BUTTON_RIGHT)) {
+                    nvVector2 vertices[CIRCLE_VERTICES];
+                    nvVector2 arm = NV_VECTOR2(mpm_brush_radius, 0.0f);
+                    for (size_t i = 0; i < CIRCLE_VERTICES; i++) {
+                        vertices[i] = nvVector2_add(example.before_zoom, arm);
+                        arm = nvVector2_rotate(arm, NV_TAU / (nv_float)CIRCLE_VERTICES);
+                    }
+
+                    nvVector2 v0 = vertices[0];
+                    nvVector2 v0t = world_to_screen(&example, v0);
+                    v0t = normalize_coords(&example, v0t);
+
+                    ADD_LINE(v0t.x, v0t.y, 0.0, 0.0, 0.0, 0.0);
+
+                    for (size_t j = 0; j < CIRCLE_VERTICES; j++) {
+                        nvVector2 va = vertices[j];
+                        nvVector2 vat = world_to_screen(&example, va);
+                        vat = normalize_coords(&example, vat);
+
+                        ADD_LINE(vat.x, vat.y, 1.0, 1.0, 1.0, 0.6)
+                    }
+
+                    ADD_LINE(v0t.x, v0t.y, 1.0, 1.0, 1.0, 0.6);
+                    ADD_LINE(v0t.x, v0t.y, 0.0, 0.0, 0.0, 0.0);
+                }
+            }
+
+            if (draw_mpm_cells) {
+                nv_float grid_lines_alpha = 0.1f;
+                for (size_t y = 0; y < example.mpm->grid_height; y++) {
+                    nv_float x0 = example.mpm->grid_origin.x + boundary;
+                    nv_float x1 = example.mpm->grid_width * example.mpm->cell_size - boundary;
+                    nv_float yy = example.mpm->grid_origin.y + boundary + y * example.mpm->cell_size;
+                    if (yy >= example.mpm->grid_origin.y + boundary + example.mpm->grid_height * example.mpm->cell_size - boundary * 2.0f) break;
+
+                    nvVector2 start = NV_VECTOR2(x0, yy);
+                    nvVector2 end = NV_VECTOR2(x1, yy);
+                    start = world_to_screen(&example, start);
+                    start = normalize_coords(&example, start);
+                    end = world_to_screen(&example, end);
+                    end = normalize_coords(&example, end);
+
+                    ADD_LINE(start.x, start.y, 1.0f, 0.95f, 0.9f, 0.0f);
+                    ADD_LINE(start.x, start.y, 1.0f, 0.95f, 0.9f, grid_lines_alpha);
+                    ADD_LINE(end.x, end.y, 1.0f, 0.95f, 0.9f, grid_lines_alpha);
+                    ADD_LINE(end.x, end.y, 1.0f, 0.95f, 0.9f, 0.0f);
+                }
+                for (size_t x = 0; x < example.mpm->grid_width; x++) {
+                    nv_float y0 = example.mpm->grid_origin.y + boundary;
+                    nv_float y1 = example.mpm->grid_height * example.mpm->cell_size - boundary;
+                    nv_float xx = example.mpm->grid_origin.x + boundary + x * example.mpm->cell_size;
+                    if (xx >= example.mpm->grid_origin.x + boundary + example.mpm->grid_width * example.mpm->cell_size - boundary * 2.0f) break;
+
+                    nvVector2 start = NV_VECTOR2(xx, y0);
+                    nvVector2 end = NV_VECTOR2(xx, y1);
+                    start = world_to_screen(&example, start);
+                    start = normalize_coords(&example, start);
+                    end = world_to_screen(&example, end);
+                    end = normalize_coords(&example, end);
+
+                    ADD_LINE(start.x, start.y, 1.0f, 0.95f, 0.9f, 0.0f);
+                    ADD_LINE(start.x, start.y, 1.0f, 0.95f, 0.9f, grid_lines_alpha);
+                    ADD_LINE(end.x, end.y, 1.0f, 0.95f, 0.9f, grid_lines_alpha);
+                    ADD_LINE(end.x, end.y, 1.0f, 0.95f, 0.9f, 0.0f);
+                }
+            }
+        }
+        #endif
         
         glBindBuffer(GL_ARRAY_BUFFER, vbos[0]);
         glBufferSubData(GL_ARRAY_BUFFER, 0, (tri_vertices_index) * sizeof(float), tri_vertices);

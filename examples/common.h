@@ -21,6 +21,7 @@
 #include <time.h>
 
 #include "novaphysics/novaphysics.h"
+#include "novaphysics/extensions/mpm/novaphysics_mpm.h"
 #include "novaphysics/bvh.h"
 
 // Disable 3rd party library warnings only for example demos
@@ -114,7 +115,10 @@ typedef struct {
     nvVector2 before_zoom;
     nvVector2 after_zoom;
     nvVector2 pan_start;
+
     nvSpace *space;
+    nvMPMSpace *mpm;
+
     nvConstraint *mouse_cons;
 
     size_t step;
