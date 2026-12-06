@@ -30,7 +30,7 @@ jobs:
 
       - name: Build nova-physics
         run: |
-          meson setup build --buildtype=release -Dbuild_examples=false -Dbuild_benchmarks=false -Dbuild_tests=true --wipe
+          meson setup build --buildtype=release -Dbuild_examples=false -Dbuild_benchmarks=false -Dbuild_tests=true -Dbuild_mpm_extension=true --wipe
           cd build
           meson compile
 

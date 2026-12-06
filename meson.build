@@ -45,6 +45,10 @@ if IS_MSVC
         c_args += '/DNV_SIMD_ENABLED'
     endif
 
+    if get_option('build_mpm_extension')
+        c_args += '/DNV_MPM_EXTENSION'
+    endif
+
     if get_option('use_tracy')
         c_args += '/DTRACY_ENABLE'
         cpp_args += '/DTRACY_ENABLE'
@@ -73,6 +77,10 @@ else
 
     if get_option('enable_simd')
         c_args += '-DNV_SIMD_ENABLED'
+    endif
+
+    if get_option('build_mpm_extension')
+        c_args += '-DNV_MPM_EXTENSION'
     endif
 
     if get_option('use_tracy')
@@ -130,7 +138,8 @@ link_against = [libnova]
 
 if get_option('build_mpm_extension')
     mpm_src = [
-        'src/extensions/mpm/space.c'
+        'src/extensions/mpm/space.c',
+        'src/extensions/mpm/solver.c'
     ]
 
     libnovampm = library(
