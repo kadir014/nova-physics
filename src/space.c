@@ -1477,7 +1477,7 @@ nv_uint128 nvSpace_get_state_hash(const nvSpace *space) {
             ADD_NV_VECTOR2(def->anchor);
             ADD_NV_FLOAT(def->reference_angle);
             ADD_NV_FLOAT(def->max_force);
-            ADD_NV_FLOAT(def->impulse);
+            ADD_NV_VECTOR2(def->impulse);
 
             if (def->enable_limits) {
                 ADD_NV_FLOAT(def->upper_limit);
