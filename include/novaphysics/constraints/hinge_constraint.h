@@ -37,16 +37,20 @@ typedef struct {
     nvVector2 anchor_b; /**< Anchor local to body B. */
     nvVector2 xanchor_a; /**< Anchor A transformed with body's rotation. */
     nvVector2 xanchor_b; /**< Anchor B transformed with body's rotation. */
+
     nv_float upper_impulse; /**< Accumulated upper limit impulse. */
     nv_float lower_impulse; /**< Accumulated lower limit impulse. */
     nv_float upper_bias; /**< Upper angle limit constraint correction bias. */
     nv_float lower_bias;/**< Lower angle limit constraint correction bias. */
     nv_float reference_angle; /**< Reference angle for the constraint. */
     nv_float axial_mass; /**< Axial effective mass. */
-    nvVector2 normal; /**< Normal axis of the constraint. */
-    nv_float bias; /**< Point constraint position correction bias. */
-    nv_float mass; /**< Point constraint effective mass. */
-    nv_float impulse; /**< Accumulated point constraint impulse. */
+
+    nvVector2 bias; /**< Point-to-point constraint position correction bias. */
+    nv_float mass_xx; /**< Point-to-point constraint effective mass matrix[0, 0]. */
+    nv_float mass_xy; /**< Point-to-point constraint effective mass matrix[0, 1]. */
+    nv_float mass_yy; /**< Point-to-point constraint effective mass matrix[1, 1]. */
+    nvVector2 impulse; /**< Accumulated point-to-point constraint impulse. */
+
     nv_float max_impulse; /**< Max force * dt. */
 
     /*
