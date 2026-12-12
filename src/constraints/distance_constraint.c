@@ -87,6 +87,26 @@ nv_float nvDistanceConstraint_get_length(const nvConstraint *cons) {
     return dist_cons->length;
 }
 
+nv_float nvDistanceConstraint_get_current_length(const nvConstraint *cons) {
+    nvDistanceConstraint *dist_cons = (nvDistanceConstraint *)cons->def;
+
+    nvVector2 rpa, rpb;
+
+    if (!cons->a) {
+        rpa = dist_cons->anchor_a;
+    } else {
+        rpa = nvVector2_add(dist_cons->xanchor_a, cons->a->position);
+    }
+
+    if (!cons->b) {
+        rpb = dist_cons->anchor_b;
+    } else {
+        rpb = nvVector2_add(dist_cons->xanchor_b, cons->b->position);
+    }
+
+    return nvVector2_len(nvVector2_sub(rpb, rpa));
+}
+
 void nvDistanceConstraint_set_anchor_a(nvConstraint *cons, nvVector2 anchor_a) {
     nvDistanceConstraint *dist_cons = (nvDistanceConstraint *)cons->def;
     dist_cons->anchor_a = anchor_a;

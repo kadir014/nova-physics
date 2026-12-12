@@ -137,6 +137,14 @@ void nvDistanceConstraint_set_length(nvConstraint *cons, nv_float length);
 nv_float nvDistanceConstraint_get_length(const nvConstraint *cons);
 
 /**
+ * @brief Get the current length of the distance constraint.
+ * 
+ * @param cons Constraint
+ * @return nv_float 
+ */
+nv_float nvDistanceConstraint_get_current_length(const nvConstraint *cons);
+
+/**
  * @brief Set local anchor point on body A.
  * 
  * @param cons Constraint
