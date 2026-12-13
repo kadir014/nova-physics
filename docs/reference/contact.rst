@@ -7,3 +7,6 @@ Contact
 
 .. doxygenstruct:: nvContactListener
     :members:
+
+.. doxygenstruct:: nvSolverListener
+    :members:

@@ -59,6 +59,6 @@ Methods
 
 .. doxygenfunction:: nvSpace_query_aabb
 
-.. doxygenfunction:: nvSpace_hash
+.. doxygenfunction:: nvSpace_get_state_hash
 
 .. doxygenfunction:: nvSpace_total_memory_used

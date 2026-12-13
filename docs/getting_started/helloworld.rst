@@ -9,7 +9,7 @@ Nova Physics is, and always will be, free and open-source.
 Hello World
 ===========
 
-After installing (you can follow :doc:`installing`), you are ready for your first Nova Physics program, where a ball free falls onto a ground and we print its coordinates every step.
+After installing (see :doc:`../installing`), you are ready for your first Nova Physics program, where a ball free falls onto a ground and we print its coordinates every step.
 
 .. code-block:: c
     :linenos:
@@ -29,12 +29,12 @@ After installing (you can follow :doc:`installing`), you are ready for your firs
         // Making the motion type static means the body will never move under simulation.
         nvRigidBodyInitializer body_init = nvRigidBodyInitializer_default;
         body_init.type = nvRigidBodyType_STATIC;
-        body_init.position = NV_VECTOR2(0.0, 20.0); // NV_VECTOR2 is a utility macro to quickly initialize vectors.
+        body_init.position = NV_VECTOR2(0.0f, 20.0f); // NV_VECTOR2 is a utility macro to quickly initialize vectors.
         body_init.material = nvMaterial_CONCRETE; // You can initialize a custom material as well.
         nvRigidBody *ground = nvRigidBody_new(body_init);
 
         // After creating the rigid body, we have to assign a shape.
-        nvShape *ground_shape = nvBoxShape_new(10.0, 1.0, nvVector2_zero);
+        nvShape *ground_shape = nvBoxShape_new(10.0f, 1.0f, nvVector2_zero);
         nvRigidBody_add_shape(ground, ground_shape);
 
         // We can finally add ground body to space.
@@ -47,12 +47,12 @@ After installing (you can follow :doc:`installing`), you are ready for your firs
         // This time the motion type have to by dynamic so the ball can be simulated under physical forces.
         // We also initialize a custom material with restitution 0.85, so it can bounce
         body_init.type = nvRigidBodyType_DYNAMIC;
-        body_init.position = NV_VECTOR2(0.0, 0.0);
-        body_init.material = (nvMaterial){.density=1.0, .restitution=0.85, .friction=0.1};
+        body_init.position = nvVector2_zero;
+        body_init.material = (nvMaterial){.density=1.0f, .restitution=0.85f, .friction=0.1f};
         nvRigidBody *ball = nvRigidBody_new(body_init);
 
         // Now we assign a circle shape to our body with radius 1.0
-        nvShape *ball_shape = nvCircleShape_new(nvVector2_zero, 1.0);
+        nvShape *ball_shape = nvCircleShape_new(nvVector2_zero, 1.0f);
         nvRigidBody_add_shape(ball, ball_shape);
 
         nvSpace_add_rigidbody(space, ground);
@@ -61,12 +61,12 @@ After installing (you can follow :doc:`installing`), you are ready for your firs
         /* The scene is set up. Now we only have to simulate it! */
 
         // This is the time step length the engine going to simulate the space in.
-        nv_float dt = 1.0 / 60.0;
+        nv_float dt = 1.0f / 60.0f;
 
         // Let's simulate for 5 seconds.
-        nv_float duration = 5.0;
+        nv_float duration = 5.0f;
 
-        for (nv_float t = 0.0; t < duration; t += dt) {
+        for (nv_float t = 0.0f; t < duration; t += dt) {
             nvVector2 position = nvRigidBody_get_position(ball);
             nvVector2 velocity = nvRigidBody_get_linear_velocity(ball);
 
