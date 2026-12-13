@@ -46,12 +46,14 @@ void ContactRemoval_added_callback(
         demos, the body might be attached to mouse during removal.
     */
     if (example && example->mouse_cons) {
-        nvRigidBody *a = nvDistanceConstraint_get_body_a(example->mouse_cons);
-        nvRigidBody *b = nvDistanceConstraint_get_body_b(example->mouse_cons);
+        nvRigidBody *a = nvHingeConstraint_get_body_a(example->mouse_cons);
+        nvRigidBody *b = nvHingeConstraint_get_body_b(example->mouse_cons);
         if (
             nvRigidBody_get_id(a) == nvRigidBody_get_id(to_be_removed) ||
             nvRigidBody_get_id(b) == nvRigidBody_get_id(to_be_removed)
         ) {
+            // Not freeing or removing the constraint itself, because it will
+            // get removed & freed in the below call.
             example->mouse_cons = NULL;
         }
     }

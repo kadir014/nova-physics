@@ -152,6 +152,65 @@ void HingeConstraint_setup(ExampleContext *example) {
         nvConstraint *hinge_cons = nvHingeConstraint_new(cons_init);
         nvSpace_add_constraint(example->space, hinge_cons);
     }
+
+    /*
+        A bridge with one fixed anchor on one side.
+    */
+    {
+        nv_float brick_width = 4.0f;
+        size_t n_bricks = 5;
+
+        nv_float lower_limit = -NV_PI * 0.25f;
+        nv_float upper_limit = 0.0f;
+
+        nv_float start_x = 50.0f;
+        nv_float start_y = 6.0f;
+
+
+        nvRigidBodyInitializer body_init = nvRigidBodyInitializer_default;
+        body_init.type = nvRigidBodyType_DYNAMIC;
+        body_init.position = NV_VECTOR2(start_x, start_y);
+        nvRigidBody *body = nvRigidBody_new(body_init);
+        nvRigidBody_add_shape(body, nvRectShape_new(brick_width, 2.0f, nvVector2_zero));
+        nvSpace_add_rigidbody(example->space, body);
+
+
+        nvHingeConstraintInitializer cons_init = nvHingeConstraintInitializer_default;
+        cons_init.a = NULL;
+        cons_init.b = body;
+        cons_init.anchor = NV_VECTOR2(start_x - brick_width * 0.5f, start_y);
+        cons_init.enable_limits = true;
+        cons_init.lower_limit = lower_limit;
+        cons_init.upper_limit = upper_limit;
+        nvConstraint *hinge_cons = nvHingeConstraint_new(cons_init);
+        nvSpace_add_constraint(example->space, hinge_cons);
+
+
+        nvRigidBody *prev_brick = body;
+        for (size_t brick_i = 0; brick_i < n_bricks; brick_i++) {
+            nv_float pos = start_x + (nv_float)(brick_i + 1) * brick_width;
+            
+            nvRigidBodyInitializer body_init = nvRigidBodyInitializer_default;
+            body_init.type = nvRigidBodyType_DYNAMIC;
+            body_init.position = NV_VECTOR2(pos, start_y);
+            nvRigidBody *body = nvRigidBody_new(body_init);
+            nvRigidBody_add_shape(body, nvRectShape_new(brick_width, 2.0f, nvVector2_zero));
+            nvSpace_add_rigidbody(example->space, body);
+
+
+            nvHingeConstraintInitializer cons_init = nvHingeConstraintInitializer_default;
+            cons_init.a = prev_brick;
+            cons_init.b = body;
+            cons_init.anchor = NV_VECTOR2(pos - brick_width * 0.5f, start_y);
+            cons_init.enable_limits = true;
+            cons_init.lower_limit = lower_limit;
+            cons_init.upper_limit = upper_limit;
+            nvConstraint *hinge_cons = nvHingeConstraint_new(cons_init);
+            nvSpace_add_constraint(example->space, hinge_cons);
+
+            prev_brick = body;
+        }
+    }
 }
 
 void HingeConstraint_update(ExampleContext *example) {}

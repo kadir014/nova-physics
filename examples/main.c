@@ -592,7 +592,7 @@ int main(int argc, char *argv[]) {
     #ifdef NV_MPM_EXTENSION
         example.mpm = nvMPMSpace_new(
             (nvAABB){0.0f, 0.0f, 120.0f, 100.0f},
-            1.0,
+            1.0f,
             50000
         );
         if (!example.mpm) {
@@ -604,7 +604,7 @@ int main(int argc, char *argv[]) {
 
     nv_float mpm_brush_radius = 2.0f;
     int draw_mpm_particles = 1;
-    int draw_mpm_bound = 1;
+    int draw_mpm_bound = 0;
     int draw_mpm_cells = 0;
 
     nvSpace_set_geometry_visitor_callbacks(example.space, polygon_visitor, circle_visitor);
@@ -762,10 +762,10 @@ int main(int argc, char *argv[]) {
 
     example.mouse_cons = NULL;
     nvDistanceConstraintInitializer mouse_cons_init = nvDistanceConstraintInitializer_default;
-    mouse_cons_init.length = 0.1f;
+    mouse_cons_init.length = 0.05f;
     mouse_cons_init.soft = true;
-    mouse_cons_init.hertz = 1.0f;
-    mouse_cons_init.damping = 0.5f;
+    mouse_cons_init.hertz = 1.85f;
+    mouse_cons_init.damping = 2.0f;
 
     nvProfilerGraph prof_graph = {0};
     bool draw_profiler_graph = false;
@@ -994,7 +994,8 @@ int main(int argc, char *argv[]) {
         if (example.mouse_cons) {
             nvDistanceConstraint_set_anchor_b(example.mouse_cons, example.before_zoom);
 
-            nvRigidBody *a = example.mouse_cons->a;
+            // Damp the velocity of the grabbed body aggressively
+            nvRigidBody *a = nvDistanceConstraint_get_body_a(example.mouse_cons);
             if (a) {
                 nvVector2 v = nvRigidBody_get_linear_velocity(a);
                 nvRigidBody_set_linear_velocity(a, nvVector2_mul(v, 0.7f));
@@ -1663,8 +1664,8 @@ int main(int argc, char *argv[]) {
                 example.space,
                 p0,
                 example.before_zoom,
-                256,
-                nvCollisionFilter_default
+                nvCollisionFilter_default,
+                nvRayCastOrder_CLOSEST_FIRST
             );
 
             nvVector2 p1 = example.before_zoom;
