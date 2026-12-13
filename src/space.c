@@ -930,12 +930,150 @@ void nvSpace_step(nvSpace *space, nv_float dt) {
     NV_TRACY_FRAMEMARK;
 }
 
+
+/*
+    TODO:
+    Currently there are two of this exact quick + insertion sort combo in the codebase.
+    Also space.c is getting quite big.
+    
+    Maybe move this into a specialized cast_sorter.c or something?
+    Shape casts will need this too.
+
+    Also move the constant to constants.h...
+*/
+
+#define RAY_SORT_INSERTION_THRESHOLD 16
+
+typedef struct {
+    nvVector2 origin;
+    nvRayCastOrder order;
+} RayResultSortContext;
+
+static inline int ray_cast_comes_before(
+    const nvRayCastResult *a,
+    const nvRayCastResult *b,
+    const RayResultSortContext *ctx
+) {
+    // TODO: These can be cached once while collecting intersectionss
+    nv_float da = nvVector2_dist2(ctx->origin, a->position);
+    nv_float db = nvVector2_dist2(ctx->origin, b->position);
+
+    // If both ray intersections are the same distance, use the unsorted order
+    if (da == db) {
+        return 0;
+    }
+
+    if (ctx->order == nvRayCastOrder_FARTHEST_FIRST) {
+        return da > db;
+    }
+    return da < db;
+}
+
+static inline void ray_cast_swap(nvRayCastResult *arr, size_t i, size_t j) {
+    nvRayCastResult tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+}
+
+static inline void ray_cast_insertion_sort(
+    nvRayCastResult *arr,
+    size_t lo,
+    size_t hi,
+    const RayResultSortContext *ctx
+) {
+    for (size_t i = lo + 1; i < hi; i++) {
+        nvRayCastResult item = arr[i];
+        size_t j = i;
+
+        while (j > lo && ray_cast_comes_before(&item, &arr[j - 1], ctx)) {
+            arr[j] = arr[j - 1];
+            j--;
+        }
+
+        arr[j] = item;
+    }
+}
+
+static inline size_t ray_cast_quicksort_partition(
+    nvRayCastResult *arr,
+    size_t lo,
+    size_t hi,
+    const RayResultSortContext *ctx
+) {
+    size_t mid = lo + (hi - lo) / 2;
+
+    // Median of three
+    // leaves the median of (lo, mid, hi-1) at hi-1 as the pivot
+    if (ray_cast_comes_before(&arr[mid], &arr[lo], ctx)) {
+        ray_cast_swap(arr, mid, lo);
+    }
+    if (ray_cast_comes_before(&arr[hi - 1], &arr[lo], ctx)) {
+        ray_cast_swap(arr, hi - 1, lo);
+    }
+    if (ray_cast_comes_before(&arr[mid], &arr[hi - 1], ctx)) {
+        ray_cast_swap(arr, mid, hi - 1);
+    }
+
+    nvRayCastResult pivot = arr[hi - 1];
+    size_t i = lo;
+
+    for (size_t j = lo; j < hi - 1; j++) {
+        if (ray_cast_comes_before(&arr[j], &pivot, ctx)) {
+            ray_cast_swap(arr, i, j);
+            i++;
+        }
+    }
+
+    ray_cast_swap(arr, i, hi - 1);
+    return i;
+}
+
+static inline void ray_cast_quicksort(
+    nvRayCastResult *arr,
+    size_t lo,
+    size_t hi,
+    const RayResultSortContext *ctx
+) {
+    while (hi - lo > RAY_SORT_INSERTION_THRESHOLD) {
+        size_t p = ray_cast_quicksort_partition(arr, lo, hi, ctx);
+
+        if (p - lo < hi - (p + 1)) {
+            ray_cast_quicksort(arr, lo, p, ctx);
+            lo = p + 1;
+        }
+        else {
+            ray_cast_quicksort(arr, p + 1, hi, ctx);
+            hi = p;
+        }
+    }
+
+    ray_cast_insertion_sort(arr, lo, hi, ctx);
+}
+
+static inline void sort_ray_cast_results(
+    nvRayCastResult *results,
+    size_t count,
+    nvVector2 origin,
+    nvRayCastOrder order
+) {
+    if (!results || count <= 1 || order == nvRayCastOrder_UNSORTED) {
+        return;
+    }
+
+    RayResultSortContext ctx = {
+        .origin = origin,
+        .order = order
+    };
+
+    ray_cast_quicksort(results, 0, count, &ctx);
+}
+
 nvArray *nvSpace_cast_ray(
     nvSpace *space,
     nvVector2 from,
     nvVector2 to,
-    size_t capacity,
-    nvCollisionFilter filter
+    nvCollisionFilter filter,
+    nvRayCastOrder order
 ) {
     if (!space) return NULL;
 
@@ -946,7 +1084,8 @@ nvArray *nvSpace_cast_ray(
 
     #endif
 
-    nvArray *final = nvArray_new_ex(sizeof(nvRayCastResult), capacity, 2.0f);
+    // 4 feels like a sweet for both quick ray casts and crowded scenes
+    nvArray *final = nvArray_new_ex(sizeof(nvRayCastResult), 4, 2.0f);
     nvRefArray *collided = nvRefArray_new();
     if (!nvArray_valid(final) || !nvRefArray_valid(collided)) {
         goto exit;
@@ -1017,14 +1156,15 @@ nvArray *nvSpace_cast_ray(
         }
 
         if (any_hit) {
-            if (final->size >= capacity) break;
-
             result.body = body;
             nvArray_add(final, &result);
         }
     }
 
-    exit:
+    nvRayCastResult *results = (nvRayCastResult *)final->data;
+    sort_ray_cast_results(results, final->size, from, order);
+
+exit:
 
     nvRefArray_free(collided);
 

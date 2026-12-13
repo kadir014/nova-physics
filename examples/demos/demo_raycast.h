@@ -42,7 +42,7 @@ void Raycast_setup(ExampleContext *example) {
 
 void Raycast_update(ExampleContext *example) {
     nvVector2 direction = NV_VECTOR2(1.0f, 0.0f);
-    size_t n = 100;
+    size_t n = 1000;
 
     nvVector2 origin = NV_VECTOR2(100.0f, 100.0f);
 
@@ -53,8 +53,8 @@ void Raycast_update(ExampleContext *example) {
             example->space,
             from,
             to,
-            RAYCAST_RESULTS,
-            nvCollisionFilter_default
+            nvCollisionFilter_default,
+            nvRayCastOrder_CLOSEST_FIRST
         );
 
         for (size_t j = 0; j < results->size; j++) {

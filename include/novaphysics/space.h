@@ -366,16 +366,16 @@ void nvSpace_step(nvSpace *space, nv_float dt);
  * @param space Space
  * @param from Starting position of ray in world space
  * @param to End position of ray in world space
- * @param capacity Maximum number of cast results
  * @param filter Collision filter.
- * @return Array of @ref nvRayCastResult objects
+ * @param order Intersection ordering.
+ * @return `nvArray` of @ref nvRayCastResult objects.
  */
 nvArray *nvSpace_cast_ray(
     nvSpace *space,
     nvVector2 from,
     nvVector2 to,
-    size_t capacity,
-    nvCollisionFilter filter
+    nvCollisionFilter filter,
+    nvRayCastOrder order
 );
 
 /**

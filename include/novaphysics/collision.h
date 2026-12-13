@@ -35,6 +35,15 @@ typedef struct {
     nvShape *shape; /**< First shape of the body which involved in the collision. */
 } nvRayCastResult;
 
+/**
+ * @brief Ordering of ray cast intersections.
+ */
+typedef enum {
+    nvRayCastOrder_UNSORTED, /**< Results are not sorted. They are most likely in object creation order. */
+    nvRayCastOrder_CLOSEST_FIRST, /**< Results are sorted from closest to farthest along the ray. */
+    nvRayCastOrder_FARTHEST_FIRST /**< Results are sorted from farthest to closest along the ray. */
+} nvRayCastOrder;
+
 
 /**
  * @brief Check circles collision and generate contact point information.

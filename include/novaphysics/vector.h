@@ -201,7 +201,9 @@ static inline nv_float nvVector2_cross(nvVector2 a, nvVector2 b) {
  * @return nv_float 
  */
 static inline nv_float nvVector2_dist2(nvVector2 a, nvVector2 b) {
-    return (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y);
+    nv_float dx = b.x - a.x;
+    nv_float dy = b.y - a.y;
+    return dx * dx + dy * dy;
 }
 
 /**
