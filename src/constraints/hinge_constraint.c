@@ -75,10 +75,11 @@ nvConstraint *nvHingeConstraint_new(nvHingeConstraintInitializer init) {
     hinge_cons->axial_mass = 0.0f;
     hinge_cons->xanchor_a = nvVector2_zero;
     hinge_cons->xanchor_b = nvVector2_zero;
-    hinge_cons->normal = nvVector2_zero;
-    hinge_cons->bias = 0.0f;
-    hinge_cons->mass = 0.0f;
-    hinge_cons->impulse = 0.0f;
+    hinge_cons->bias = nvVector2_zero;
+    hinge_cons->mass_xx = 0.0f;
+    hinge_cons->mass_xy = 0.0f;
+    hinge_cons->mass_yy = 0.0f;
+    hinge_cons->impulse = nvVector2_zero;
     hinge_cons->max_impulse = 0.0f;
 
     return cons;
@@ -195,24 +196,40 @@ void nvHingeConstraint_presolve(
 
     // If delta is 0 point constraint is ensured
     nvVector2 delta = nvVector2_sub(rpb, rpa);
-    if (nvVector2_is_zero(delta)) hinge_cons->normal = nvVector2_zero;
-    else hinge_cons->normal = nvVector2_normalize(delta);
-    nv_float offset = nvVector2_len(delta);
 
     // Baumgarte position correction bias
-    hinge_cons->bias = baumgarte * inv_dt * offset;
+    hinge_cons->bias = nvVector2_mul(delta, baumgarte * inv_dt);
 
     // Point constraint effective mass
-    hinge_cons->mass = 1.0f / nv_calc_mass_k(
-        hinge_cons->normal,
-        hinge_cons->xanchor_a, hinge_cons->xanchor_b,
-        invmass_a, invmass_b,
-        invinertia_a, invinertia_b
-    );
+    // Build symmetric 2x2 matrix K = J * M^-1 * J^T
+    // TODO: K helpers if I want more constraints with 2 DOF in the future?
+    nv_float ra_x = hinge_cons->xanchor_a.x;
+    nv_float ra_y = hinge_cons->xanchor_a.y;
+    nv_float rb_x = hinge_cons->xanchor_b.x;
+    nv_float rb_y = hinge_cons->xanchor_b.y;
+    nv_float k_xx = invmass_a + invmass_b + invinertia_a * ra_y * ra_y + invinertia_b * rb_y * rb_y;
+    nv_float k_xy = -invinertia_a * ra_x * ra_y - invinertia_b * rb_x * rb_y;
+    nv_float k_yy = invmass_a + invmass_b + invinertia_a * ra_x * ra_x + invinertia_b * rb_x * rb_x;
+
+    // Invert K
+    nv_float det = k_xx * k_yy - k_xy * k_xy;
+    if (det > 0.0f) {
+        nv_float inv_det = 1.0f / det;
+        hinge_cons->mass_xx = k_yy * inv_det;
+        hinge_cons->mass_xy = -k_xy * inv_det;
+        hinge_cons->mass_yy = k_xx * inv_det;
+    } else {
+        hinge_cons->mass_xx = 0.0f;
+        hinge_cons->mass_xy = 0.0f;
+        hinge_cons->mass_yy = 0.0f;
+    }
 
     hinge_cons->max_impulse = hinge_cons->max_force * dt;
 
-    hinge_cons->axial_mass = 1.0f / (invinertia_a + invinertia_b);
+    hinge_cons->axial_mass = 0.0f;
+    if (invinertia_a + invinertia_b > NV_FLOAT_TOLERANCE) {
+        hinge_cons->axial_mass = 1.0f / (invinertia_a + invinertia_b);
+    }
 
     nv_float angle_a, angle_b;
     if (a) angle_a = a->angle;
@@ -241,7 +258,7 @@ void nvHingeConstraint_warmstart(nvConstraint *cons, nv_bool warmstart) {
         nvRigidBody *a = cons->a;
         nvRigidBody *b = cons->b;
 
-        nvVector2 impulse = nvVector2_mul(hinge_cons->normal, hinge_cons->impulse);
+        nvVector2 impulse = hinge_cons->impulse;
         nv_float axial_impulse = hinge_cons->lower_impulse - hinge_cons->upper_impulse;
 
         if (a) {
@@ -255,7 +272,7 @@ void nvHingeConstraint_warmstart(nvConstraint *cons, nv_bool warmstart) {
         
     }
     else {
-        hinge_cons->impulse = 0.0f;
+        hinge_cons->impulse = nvVector2_zero;
         hinge_cons->upper_impulse = 0.0f;
         hinge_cons->lower_impulse = 0.0f;
     }
@@ -304,10 +321,7 @@ void nvHingeConstraint_solve(nvConstraint *cons, nv_float inv_dt) {
         if (b) b->angular_velocity -= lambda * b->invinertia;
     }
 
-    // Solve point constraint
-    // Skip if point constraint is ensured
-    if (nvVector2_is_zero(hinge_cons->normal))
-        return;
+    // Solve point-to-point constraint
 
     nvVector2 linear_velocity_a, linear_velocity_b;
     nv_float angular_velocity_a, angular_velocity_b;
@@ -333,20 +347,36 @@ void nvHingeConstraint_solve(nvConstraint *cons, nv_float inv_dt) {
         linear_velocity_b, angular_velocity_b, hinge_cons->xanchor_b
     );
 
-    nv_float vn = nvVector2_dot(rv, hinge_cons->normal);
+    // impulse magnitude for 2D point-to-point constraint
+    // lambda = K^-1 * -(rv + bias)
 
-    // Point constraint impulse magnitude
-    nv_float lambda = -(hinge_cons->bias + vn) * hinge_cons->mass;
+    // rhs = -(rv + bias)
+    nv_float rhs_x = -(rv.x + hinge_cons->bias.x);
+    nv_float rhs_y = -(rv.y + hinge_cons->bias.y);
+
+    // multiply by 2d K matrix
+    nvVector2 lambda = {
+        hinge_cons->mass_xx * rhs_x + hinge_cons->mass_xy * rhs_y,
+        hinge_cons->mass_xy * rhs_x + hinge_cons->mass_yy * rhs_y
+    };
 
     // Accumulate impulse
+    nvVector2 lambda0 = hinge_cons->impulse;
+    nvVector2 new_lambda = nvVector2_add(lambda0, lambda);
+
     nv_float limit = hinge_cons->max_impulse;
-    nv_float lambda0 = hinge_cons->impulse;
-    hinge_cons->impulse = nv_fclamp(lambda0 + lambda, -limit, limit);
-    lambda = hinge_cons->impulse - lambda0;
+    nv_float new_lambda_len2 = nvVector2_len2(new_lambda);
+    // clamp(x, -limit, limit) by scaling it down under limits
+    if (new_lambda_len2 > limit * limit) {
+        nv_float scale = limit / nv_sqrt(new_lambda_len2);
+        new_lambda.x *= scale;
+        new_lambda.y *= scale;
+    }
 
-    nvVector2 impulse = nvVector2_mul(hinge_cons->normal, lambda);
+    hinge_cons->impulse = new_lambda;
+    lambda = nvVector2_sub(new_lambda, lambda0);
 
-    // Apply point constraint impulse
-    if (a) nvRigidBody_apply_impulse(a, nvVector2_neg(impulse), hinge_cons->xanchor_a);
-    if (b) nvRigidBody_apply_impulse(b, impulse, hinge_cons->xanchor_b);
+    // Apply point-to-point constraint impulse
+    if (a) nvRigidBody_apply_impulse(a, nvVector2_neg(lambda), hinge_cons->xanchor_a);
+    if (b) nvRigidBody_apply_impulse(b, lambda, hinge_cons->xanchor_b);
 }
