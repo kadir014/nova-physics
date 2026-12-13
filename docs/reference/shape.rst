@@ -5,6 +5,7 @@ Shape
 .. doxygenstruct:: nvShape
 
 .. doxygenstruct:: nvCollisionFilter
+    :members:
 
 
 Enums
