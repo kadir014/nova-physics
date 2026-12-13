@@ -136,6 +136,8 @@ nvMPMSpace *nvMPMSpace_new(
     space->grid_height = grid_height;
     space->grid_origin = NV_VECTOR2(bounds.min_x, bounds.min_y);
     space->cell_size = cell_size;
+    space->inv_cell_size = 1.0f / cell_size;
+    space->cell_size_sqr = cell_size * cell_size;
 
     space->dt = 0.0f;
     space->substeps = 0;

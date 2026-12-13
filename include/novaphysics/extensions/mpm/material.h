@@ -59,7 +59,8 @@ static inline int nvMPM_simple_elastic(
     if (stiffness <= 0.0f || volume_ratio <= 0.0f) return 2;
 
     // Exact v=0.5 leads to divide by 0.
-    volume_ratio = NV_MIN(volume_ratio, 0.5f - NV_FLOAT_TOLERANCE);
+    nv_float max_v = 0.5f - NV_FLOAT_TOLERANCE;
+    volume_ratio = NV_MIN(volume_ratio, max_v);
 
     nv_float e = stiffness;
     nv_float v = volume_ratio;

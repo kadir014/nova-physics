@@ -89,6 +89,8 @@ typedef struct {
     size_t grid_height; /**< Number of grid cells along y */
     nvVector2 grid_origin; /**< World-space lower-left corner of the grid */
     nv_float cell_size; /**< Uniform grid-cell width and height */
+    nv_float inv_cell_size;
+    nv_float cell_size_sqr;
 
     nvVector2 gravity;
     nv_float dt;
@@ -281,8 +283,8 @@ static inline nvVector2 nvMPMSpace_world_to_grid(
     nvVector2 p
 ) {
     return NV_VECTOR2(
-        (p.x - space->grid_origin.x) / space->cell_size,
-        (p.y - space->grid_origin.y) / space->cell_size
+        (p.x - space->grid_origin.x) * space->inv_cell_size,
+        (p.y - space->grid_origin.y) * space->inv_cell_size
     );
 }
 

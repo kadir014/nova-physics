@@ -35,7 +35,7 @@ static inline nvVector2 cell_center_world(
 }
 
 static inline nvVector2 coupling_body_velocity_at(
-    nvRigidBody *body,
+    const nvRigidBody *body,
     nvVector2 anchor
 ) {
     return nvVector2_add(
@@ -159,7 +159,7 @@ void nvMPMSolver_P2G_material(nvMPMSpace *space) {
                 stress = nvMatrix2_muls(nvMatrix2_mulm(P, F_T), 1.0f / J);
             }
 
-            eq_16_term_0 = nvMatrix2_muls(stress, -volume * 4.0f / (space->cell_size * space->cell_size));
+            eq_16_term_0 = nvMatrix2_muls(stress, -volume * 4.0f / (space->cell_size_sqr));
             eq_16_term_0 = nvMatrix2_muls(eq_16_term_0, space->dt);
         }
         // Fluid
@@ -190,7 +190,7 @@ void nvMPMSolver_P2G_material(nvMPMSpace *space) {
                 }
             }
 
-            density /= space->cell_size * space->cell_size;
+            density /= space->cell_size_sqr;
             density = NV_MAX(density, NV_FLOAT_TOLERANCE);
             nv_float volume = space->particles.mass[i] / density;
 
@@ -222,7 +222,7 @@ void nvMPMSolver_P2G_material(nvMPMSpace *space) {
             nvMatrix2 viscosity_term = nvMatrix2_muls(strain, space->particles.viscosity[i]);
             stress = nvMatrix2_add(stress, viscosity_term);
 
-            eq_16_term_0 = nvMatrix2_muls(stress, -volume * 4.0f / (space->cell_size * space->cell_size));
+            eq_16_term_0 = nvMatrix2_muls(stress, -volume * 4.0f / (space->cell_size_sqr));
             eq_16_term_0 = nvMatrix2_muls(eq_16_term_0, space->dt);
         }
 
@@ -619,7 +619,7 @@ void nvMPMSolver_G2P(nvMPMSpace *space) {
         }
 
         // TODO: Magic number 4?
-        space->particles.C[i] = nvMatrix2_muls(B, 4.0f / (space->cell_size * space->cell_size));
+        space->particles.C[i] = nvMatrix2_muls(B, 4.0f / (space->cell_size_sqr));
 
         space->particles.C[i] = nvMatrix2_muls(space->particles.C[i], space->particles.affine_conservation[i]);
 
@@ -750,7 +750,7 @@ void nvMPMSolver_calculate_volume(nvMPMSpace *space) {
         }
 
         // Since this is 2d, "area" might be more correct
-        density /= space->cell_size * space->cell_size;
+        density /= space->cell_size_sqr;
         float volume = space->particles.mass[i] / density;
         space->particles.volume0[i] = volume;
     }
