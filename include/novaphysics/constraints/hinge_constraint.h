@@ -26,8 +26,15 @@
  * @brief Hinge constraint definition.
  * 
  * A hinge, also known as revolute or point, constraint allows the
- * bodies to rotate around a common axis. Ensuring the relative orientation of
+ * bodies to rotate around a common point. Ensuring the relative orientation of
  * the bodies remains fixed.
+ * 
+ * @image html fig_hinge_constraint0.png "Hinge Constraint" width=600px
+ * 
+ * You can restrict the rotation around the hinge inside a specific circular
+ * sector using the lower and upper angle limits.
+ * 
+ * @image html fig_hinge_constraint1.png "Hinge Constraint" width=600px
  */
 typedef struct {
     /*
