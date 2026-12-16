@@ -80,7 +80,7 @@ void DistanceConstraint_setup(ExampleContext *example) {
             cons_init.length = 5.0f;
             cons_init.anchor_a = NV_VECTOR2(74.0f, 10.0f);
             cons_init.soft = true;
-            cons_init.hertz = 1.2f;
+            cons_init.hertz = 3.0f;
             cons_init.damping = 0.1f;
             nvConstraint *dist0_cons = nvDistanceConstraint_new(cons_init);
             nvSpace_add_constraint(example->space, dist0_cons);
@@ -176,11 +176,19 @@ void DistanceConstraint_setup(ExampleContext *example) {
             cons_init.length = 5.0f;
             cons_init.soft = true;
 
-            // Spring frequency 0.25 -> 5.0
+            /*
+                Spring frequency 0.25 -> 10.0
+
+                0.25Hz -> 4 seconds for one full bounce.
+                1Hz    -> 1 second for one full bounce.
+                10Hz   -> 100 milliseconds for one full bounce.
+
+                Damping set to 0 to see the effect more clearly.
+            */
 
             for (size_t x = 0; x < 10; x++) {
-                cons_init.hertz = 0.25f + (nv_float)x * 0.475f;
-                cons_init.damping = 0.1f;
+                cons_init.hertz = 0.25f + (nv_float)x * 1.0f;
+                cons_init.damping = 0.0f;
 
                 nvRigidBodyInitializer body_init = nvRigidBodyInitializer_default;
                 body_init.type = nvRigidBodyType_DYNAMIC;

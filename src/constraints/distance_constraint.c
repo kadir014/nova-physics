@@ -215,9 +215,6 @@ void nvDistanceConstraint_presolve(
 
     nv_float offset = nvVector2_len(delta) - dist_cons->length;
 
-    // Baumgarte stabilization bias
-    dist_cons->bias = baumgarte * inv_dt * offset;
-
     // Constraint effective mass
     dist_cons->mass = 1.0 / nv_calc_mass_k(
         dist_cons->normal,
@@ -242,11 +239,17 @@ void nvDistanceConstraint_presolve(
         dist_cons->bias_rate = omega / a1;
         dist_cons->mass_coeff = a2 * a3;
         dist_cons->impulse_coeff = a3;
+
+        // Bias is only separation on constraint axis for soft formulation
+        dist_cons->bias = offset;
     }
     else {
         dist_cons->bias_rate = 1.0f;
         dist_cons->mass_coeff = 1.0f;
         dist_cons->impulse_coeff = 0.0f;
+
+        // Baumgarte stabilization bias
+        dist_cons->bias = baumgarte * inv_dt * offset;
     }
 }
 
