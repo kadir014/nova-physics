@@ -38,9 +38,9 @@
  * - `hertz`: Natural frequency of the spring in cycles per second.
  *            Higher is stiffer. Independent of mass.
  *            Keep below at least half of the simulation step rate.
- * - `damping`: Dimensionless damping ratio. @n
- * &nbsp;&nbsp;<b>< 1</b>: Oscillates around the rest length (bouncy). @n
- * &nbsp;&nbsp;<b>= 1</b>: Critically damped, returns to equilibrium as fast as possible. @n
+ * - `damping`: Dimensionless damping ratio. <br>
+ * &nbsp;&nbsp;<b>< 1</b>: Oscillates around the rest length (bouncy). <br>
+ * &nbsp;&nbsp;<b>= 1</b>: Critically damped, returns to equilibrium as fast as possible. <br>
  * &nbsp;&nbsp;<b>> 1</b>: Heavily damped (sluggish).
  * 
  * @image html fig_distance_constraint1.png "Soft Distance Constraint" width=600px
