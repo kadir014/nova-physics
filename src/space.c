@@ -118,10 +118,11 @@ nvSpace *nvSpace_new() {
     nvSpace_set_gravity(space, NV_VECTOR2(0.0f, 9.81f));
 
     space->settings = (nvSpaceSettings){
+        .dt = 1.0f / 60.0f,
+        .substeps = 1,
+        .velocity_iterations = 8,
         .baumgarte = 0.2f,
         .penetration_slop = 0.05f,
-        .velocity_iterations = 8,
-        .substeps = 1,
         .determinism = true,
         .linear_damping = 0.0005f,
         .angular_damping = 0.0005f,
@@ -690,10 +691,10 @@ nv_bool nvSpace_iter_constraints(nvSpace *space, nvConstraint **cons, size_t *in
     return true;
 }
 
-void nvSpace_step(nvSpace *space, nv_float dt) {
+void nvSpace_step(nvSpace *space) {
     if (
         !space ||
-        dt <= 0.0f ||
+        space->settings.dt <= 0.0f ||
         space->settings.substeps == 0
     ) {
         return;
@@ -702,6 +703,7 @@ void nvSpace_step(nvSpace *space, nv_float dt) {
     // Copy settings before simulation in case they get altered with callbacks
     nvSpaceSettings settings = space->settings;
 
+    nv_float dt = settings.dt;
     dt /= (nv_float)(settings.substeps);
     nv_float inv_dt = 1.0f / dt;
 

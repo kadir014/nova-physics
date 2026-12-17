@@ -252,7 +252,7 @@ int nvSpace_resize_bvh(nvSpace *space);
 /**
  * @brief Add body to space.
  * 
- * A body must only be added to one space.
+ * A body must only be added to one space, once.
  * 
  * @param space Space.
  * @param body Body to add.
@@ -303,7 +303,7 @@ int nvSpace_remove_rigidbody(
 /**
  * @brief Add constraint to space.
  * 
- * A constraint must only be added to one space.
+ * A constraint must only be added to one space, once.
  * 
  * @param space Space
  * @param cons Constraint to add
@@ -348,12 +348,14 @@ nv_bool nvSpace_iter_bodies(nvSpace *space, nvRigidBody **body, size_t *index);
 nv_bool nvSpace_iter_constraints(nvSpace *space, nvConstraint **cons, size_t *index);
 
 /**
- * @brief Advance the simulation.
+ * @brief Advance the simulation by one step.
+ * 
+ * The simulation advances by `nvSpaceSettings->dt` seconds in total, split into
+ * `nvSpaceSettings->substeps` substeps.
  * 
  * @param space Space instance
- * @param dt Time step size (delta time)
  */
-void nvSpace_step(nvSpace *space, nv_float dt);
+void nvSpace_step(nvSpace *space);
 
 /**
  * @brief Cast a ray in space and collect intersections.
@@ -366,7 +368,7 @@ void nvSpace_step(nvSpace *space, nv_float dt);
  * @param space Space
  * @param from Starting position of ray in world space
  * @param to End position of ray in world space
- * @param filter Collision filter.
+ * @param filter Collision filter for the ray.
  * @param order Intersection ordering.
  * @return `nvArray` of @ref nvRayCastResult objects.
  */
@@ -387,12 +389,12 @@ nvArray *nvSpace_cast_ray(
  * use @ref nv_get_error to get more information.
  * 
  * @param space Space.
- * @param point Point in space to query.
- * @param filter Collision filter.
+ * @param point Point in world space to query.
+ * @param filter Collision filter for the point.
  * @param cheap Whether to stop testing for overlaps at coarse scale, or continue
  *              with more expensive narrowphase geometry tests.
  *              (Cheap query doesn't care about shapes itself, only tests for
- *              their AABBs.)
+ *              their bounds.)
  * @return nvRefArray *
  */
 nvRefArray *nvSpace_query_point(
@@ -412,11 +414,11 @@ nvRefArray *nvSpace_query_point(
  * 
  * @param space Space.
  * @param aabb AABB to query.
- * @param filter Collision filter.
+ * @param filter Collision filter for the AABB..
  * @param cheap Whether to stop testing for overlaps at coarse scale, or continue
  *              with more expensive narrowphase geometry tests.
  *              (Cheap query doesn't care about shapes itself, only tests for
- *              their AABBs.)
+ *              their bounds.)
  * @return nvRefArray *
  */
 nvRefArray *nvSpace_query_aabb(

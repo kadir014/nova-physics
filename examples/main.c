@@ -611,7 +611,6 @@ int main(int argc, char *argv[]) {
 
     int space_paused = 0;
     nv_bool space_one_step = false;
-    nv_float space_dt = 1.0f / 60.0f;
     nv_float space_hertz = 60.0f;
     nv_bool space_profile = false;
 
@@ -764,8 +763,8 @@ int main(int argc, char *argv[]) {
     nvDistanceConstraintInitializer mouse_cons_init = nvDistanceConstraintInitializer_default;
     mouse_cons_init.length = 0.05f;
     mouse_cons_init.soft = true;
-    mouse_cons_init.hertz = 1.85f;
-    mouse_cons_init.damping = 2.0f;
+    mouse_cons_init.hertz = 3.0f;
+    mouse_cons_init.damping = 1.0f;
 
     nvProfilerGraph prof_graph = {0};
     bool draw_profiler_graph = false;
@@ -998,7 +997,7 @@ int main(int argc, char *argv[]) {
             nvRigidBody *a = nvDistanceConstraint_get_body_a(example.mouse_cons);
             if (a) {
                 nvVector2 v = nvRigidBody_get_linear_velocity(a);
-                nvRigidBody_set_linear_velocity(a, nvVector2_mul(v, 0.7f));
+                nvRigidBody_set_linear_velocity(a, nvVector2_mul(v, 0.92f));
             }
         }
 
@@ -1044,8 +1043,9 @@ int main(int argc, char *argv[]) {
 
                     nk_label(example.ui_ctx, "Hertz", NK_TEXT_LEFT);
 
-                    if (nk_slider_float(example.ui_ctx, 7.5f, (float *)&space_hertz, 180.0f, 0.005f))
-                        space_dt = 1.0 / space_hertz;
+                    if (nk_slider_float(example.ui_ctx, 7.5f, (float *)&space_hertz, 180.0f, 0.005f)) {
+                        nvSpace_get_settings(example.space)->dt = 1.0f / space_hertz;
+                    }
                     
                     sprintf(display_buf, "%f", space_hertz);
                     nk_label(example.ui_ctx, display_buf, NK_TEXT_LEFT);
@@ -1607,7 +1607,7 @@ int main(int argc, char *argv[]) {
         double profiler_queries = example.space->profiler.queries;
         nv_bool profiler_sample_ready = !space_paused || space_one_step;
         if (profiler_sample_ready) {
-            nvSpace_step(example.space, space_dt);
+            nvSpace_step(example.space);
             example.step++;
             space_one_step = false;
 
@@ -1625,7 +1625,7 @@ int main(int argc, char *argv[]) {
             profiler_sample.queries += profiler_queries;
 
             #ifdef NV_MPM_EXTENSION
-                nvMPMSpace_step(example.mpm, example.space, space_dt, 5);
+                nvMPMSpace_step(example.mpm, example.space, nvSpace_get_settings(example.space)->dt, 5);
 
                 int dx, dy;
                 nv_uint32 btns = SDL_GetRelativeMouseState(&dx, &dy);

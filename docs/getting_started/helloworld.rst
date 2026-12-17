@@ -61,7 +61,8 @@ After installing (see :doc:`../installing`), you are ready for your first Nova P
         /* The scene is set up. Now we only have to simulate it! */
 
         // This is the time step length the engine going to simulate the space in.
-        nv_float dt = 1.0f / 60.0f;
+        nvSpaceSettings *settings = nvSpace_get_settings(space);
+        settings->dt = 1.0f / 60.0f;
 
         // Let's simulate for 5 seconds.
         nv_float duration = 5.0f;

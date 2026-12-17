@@ -29,9 +29,9 @@
 
 
 int main(int argc, char *argv[]) {
-    const nv_float dt = 1.0f / (nv_float)BENCHMARK_HERTZ;
-
     nvSpace *space = nvSpace_new();
+    space->settings.dt = 1.0f / (nv_float)BENCHMARK_HERTZ;
+    space->settings.substeps = 1;
     space->settings.velocity_iterations = BENCHMARK_VELOCITY_ITERATIONS;
     space->settings.warmstarting = true;
     space->settings.determinism = false;
@@ -53,12 +53,12 @@ int main(int argc, char *argv[]) {
 
         // Warmup to remove outliers caused by OS spikes and such...
         for (size_t i = 0; i < 30; i++) {
-            nvSpace_step(space, dt);
+            nvSpace_step(space);
         }
 
         for (size_t i = 0; i < bench.iters; i++) {
             nvbBenchmark_start(&bench);
-            nvSpace_step(space, dt);
+            nvSpace_step(space);
             nvbBenchmark_update(&bench);
         }
         
