@@ -37,8 +37,9 @@ typedef enum {
 
     nvRigidBodyType_DYNAMIC /**< Dynamic bodies interact with all the other objects in the space and
                             are effected by all forces, gravity and collisions in the simulation.
-                            Their mass is calculated by their shape, and unless you know what you're doing,
+                            Their mass is calculated automatically from the collision shapes, and unless you know what you're doing,
                             it's not recommended to change their mass manually.
+                            
                             However, if you want a dynamic body that can't rotate,
                             you can set it's inertia to 0. */
 } nvRigidBodyType;

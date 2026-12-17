@@ -23,8 +23,10 @@
 
 
 /**
- * @brief Coefficient mixing type is the method to mix various coefficients
- *        values like restitution and friction.
+ * @brief Coefficient mixing type.
+ * 
+ * It represents to method to use to mix various coefficient values (for example
+ * restitution and friction).
  */
 typedef enum {
     nvCoefficientMix_AVG, /**< (a + b) * 0.5 */

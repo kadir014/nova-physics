@@ -83,9 +83,10 @@ static inline nv_bool nvCollisionFilter_eval(
  */
 typedef enum {
     nvShapeType_CIRCLE, /**< Circle is the simplest collision shape. */
-    nvShapeType_POLYGON /**< Convex polygon shape. It's more complex than
-                              circle shape and the calculations gets more expensive 
-                              as the vertex count goes higher. */
+    nvShapeType_POLYGON /**< Convex polygon shape.
+    
+                             It's more complex than circle shape and the
+                             calculations gets more expensive as the vertex count goes higher. */
 } nvShapeType;
 
 

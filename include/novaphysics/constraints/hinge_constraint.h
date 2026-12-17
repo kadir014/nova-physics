@@ -34,7 +34,7 @@
  * You can restrict the rotation around the hinge inside a specific circular
  * sector using the lower and upper angle limits.
  * 
- * @image html fig_hinge_constraint1.png "Hinge Constraint" width=600px
+ * @image html fig_hinge_constraint1.png "Hinge Constraint Limits" width=600px
  */
 typedef struct {
     /*

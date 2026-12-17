@@ -37,7 +37,7 @@ typedef struct {
     double presolve; /**< Time spent preparing constraints for solving. */
     double warmstart; /**< Time spent warmstarting constraints. */
     double solve_velocities; /**< Time spent solving velocity constraints. */
-    double dispatch_postsolve_events; /**< Time spent dispatching postsolve events. */
+    double dispatch_postsolve_events; /**< Time spent dispatching post-solve events. */
     double integrate_velocities; /**< Time spent integrating velocities. */
     double casts; /**< Total amount of time spent for casts. */
     double queries; /**< Total amount of time spent for spatial queries. */
@@ -76,25 +76,28 @@ static inline void nvProfiler_reset(nvProfiler *profiler) {
 static inline nvProfiler nvProfiler_get_percentages(const nvProfiler *profiler) {
     nvProfiler percs = {0};
 
+    if (profiler->step < NV_FLOAT_TOLERANCE) return percs;
+    nv_float inv_step = 1.0 / profiler->step;
+
     percs.step = 1.0;
-    percs.broadphase = profiler->broadphase / percs.step;
-    percs.broadphase_finalize = profiler->broadphase_finalize / percs.step;
-    percs.bvh_build = profiler->bvh_build / percs.step;
-    percs.bvh_traverse = profiler->bvh_traverse / percs.step;
-    percs.narrowphase = profiler->narrowphase / percs.step;
-    percs.dispatch_contact_events = profiler->dispatch_contact_events / percs.step;
-    percs.contact_sort = profiler->contact_sort / percs.step;
-    percs.integrate_accelerations = profiler->integrate_accelerations / percs.step;
-    percs.presolve = profiler->presolve / percs.step;
-    percs.warmstart = profiler->warmstart / percs.step;
-    percs.solve_velocities = profiler->solve_velocities / percs.step;
-    percs.dispatch_postsolve_events = profiler->dispatch_postsolve_events / percs.step;
-    percs.integrate_velocities = profiler->integrate_velocities / percs.step;
+    percs.broadphase = profiler->broadphase * inv_step;
+    percs.broadphase_finalize = profiler->broadphase_finalize * inv_step;
+    percs.bvh_build = profiler->bvh_build * inv_step;
+    percs.bvh_traverse = profiler->bvh_traverse * inv_step;
+    percs.narrowphase = profiler->narrowphase * inv_step;
+    percs.dispatch_contact_events = profiler->dispatch_contact_events * inv_step;
+    percs.contact_sort = profiler->contact_sort * inv_step;
+    percs.integrate_accelerations = profiler->integrate_accelerations * inv_step;
+    percs.presolve = profiler->presolve * inv_step;
+    percs.warmstart = profiler->warmstart * inv_step;
+    percs.solve_velocities = profiler->solve_velocities * inv_step;
+    percs.dispatch_postsolve_events = profiler->dispatch_postsolve_events * inv_step;
+    percs.integrate_velocities = profiler->integrate_velocities * inv_step;
 
     // Cast & queries are decoupled from simulation
     // however, provide percentages just for consistency
-    percs.casts = profiler->casts / percs.step;
-    percs.queries = profiler->queries / percs.step;
+    percs.casts = profiler->casts * inv_step;
+    percs.queries = profiler->queries * inv_step;
 
     return percs;
 }
