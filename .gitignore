@@ -36,6 +36,8 @@ recording/
 docs/html/
 docs/xml/
 docs/latex/
+docs/out/
+docs/_build/
 tracy/
 debug.bat
 run.bat

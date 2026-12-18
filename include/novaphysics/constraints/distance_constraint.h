@@ -27,23 +27,6 @@
  * 
  * Distance constraint links two points on two bodies with a hard connection.
  * This acts like as if the two bodies are connected with a solid bar with given length.
- * 
- * @image html fig_distance_constraint0.png "Distance Constraint" width=600px
- * 
- * Distance constraints can also be springs (called "soft constraint" in the codebase).
- * Once the `soft` parameter is enabled, the distance constraint uses the spring
- * properties to simulate itself as a spring.
- * Instead of the usual mass-dependant stiffness value used to represent springs,
- * Nova uses a more intuitive spring formulation.
- * - `hertz`: Natural frequency of the spring in cycles per second.
- *            Higher is stiffer. Independent of mass.
- *            Keep below at least half of the simulation step rate.
- * - `damping`: Dimensionless damping ratio. <br>
- *              <b>< 1</b>: Oscillates around the rest length (bouncy). <br>
- *              <b>= 1</b>: Critically damped, returns to equilibrium as fast as possible. <br>
- *              <b>> 1</b>: Heavily damped (sluggish).
- * 
- * @image html fig_distance_constraint1.png "Soft Distance Constraint" width=600px
  */
 typedef struct {
     /*

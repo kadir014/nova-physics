@@ -348,7 +348,7 @@ nv_bool nvSpace_iter_bodies(nvSpace *space, nvRigidBody **body, size_t *index);
 nv_bool nvSpace_iter_constraints(nvSpace *space, nvConstraint **cons, size_t *index);
 
 /**
- * @brief Advance the simulation by one step.
+ * @brief Advance the simulation by one timestep.
  * 
  * The simulation advances by `nvSpaceSettings->dt` seconds in total, split into
  * `nvSpaceSettings->substeps` substeps.
