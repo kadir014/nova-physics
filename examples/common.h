@@ -365,7 +365,7 @@ void create_circle_softbody(
 
     nvDistanceConstraintInitializer spring_init = nvDistanceConstraintInitializer_default;
     spring_init.soft = true;
-    spring_init.hertz = 0.6f;
+    spring_init.hertz = 2.0f;
     spring_init.damping = 0.07f;
 
     // Create edge links
