@@ -32,6 +32,18 @@ Methods
 
 .. doxygenfunction:: nvDistanceConstraint_get_max_force
 
+.. doxygenfunction:: nvDistanceConstraint_set_limits
+
+.. doxygenfunction:: nvDistanceConstraint_get_limits
+
+.. doxygenfunction:: nvDistanceConstraint_set_upper_length
+
+.. doxygenfunction:: nvDistanceConstraint_get_upper_length
+
+.. doxygenfunction:: nvDistanceConstraint_set_lower_length
+
+.. doxygenfunction:: nvDistanceConstraint_get_lower_length
+
 .. doxygenfunction:: nvDistanceConstraint_set_soft
 
 .. doxygenfunction:: nvDistanceConstraint_get_soft

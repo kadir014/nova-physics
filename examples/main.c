@@ -1901,6 +1901,8 @@ int main(int argc, char *argv[]) {
 
                         if (cons->a) a = nvVector2_add(nvVector2_rotate(a, nvRigidBody_get_angle(cons->a)), nvRigidBody_get_position(cons->a));
                         if (cons->b) b = nvVector2_add(nvVector2_rotate(b, nvRigidBody_get_angle(cons->b)), nvRigidBody_get_position(cons->b));
+                        nvVector2 a0 = a;
+                        nvVector2 b0 = b;
 
                         a = world_to_screen(&example, a);
                         b = world_to_screen(&example, b);
@@ -1923,6 +1925,62 @@ int main(int argc, char *argv[]) {
                             1.0
                         );
                         ADD_LINE(b.x, b.y, 0.0, 0.0, 0.0, 0.0);
+
+                        if (nvDistanceConstraint_get_limits(cons)) {
+                            nvVector2 dir = nvVector2_normalize(nvVector2_sub(b0, a0));
+                            nvVector2 t = nvVector2_perp(dir);
+                            nvVector2 lower = nvVector2_add(a0, nvVector2_mul(dir, nvDistanceConstraint_get_lower_length(cons)));
+                            nvVector2 upper = nvVector2_add(a0, nvVector2_mul(dir, nvDistanceConstraint_get_upper_length(cons)));
+
+                            nv_float bar = 0.5f;
+                            nvVector2 lower0 = nvVector2_add(lower, nvVector2_mul(t, -bar));
+                            nvVector2 lower1 = nvVector2_add(lower, nvVector2_mul(t, bar));
+                            nvVector2 upper0 = nvVector2_add(upper, nvVector2_mul(t, -bar));
+                            nvVector2 upper1 = nvVector2_add(upper, nvVector2_mul(t, bar));
+
+                            lower0 = world_to_screen(&example, lower0);
+                            lower1 = world_to_screen(&example, lower1);
+                            lower0 = normalize_coords(&example, lower0);
+                            lower1 = normalize_coords(&example, lower1);
+                            upper0 = world_to_screen(&example, upper0);
+                            upper1 = world_to_screen(&example, upper1);
+                            upper0 = normalize_coords(&example, upper0);
+                            upper1 = normalize_coords(&example, upper1);
+
+                            ADD_LINE(lower0.x, lower0.y, 0.0, 0.0, 0.0, 0.0);
+                            ADD_LINE(
+                                lower0.x, lower0.y,
+                                0.655,
+                                0.941,
+                                0.384,
+                                1.0
+                            );
+                            ADD_LINE(
+                                lower1.x, lower1.y,
+                                0.655,
+                                0.941,
+                                0.384,
+                                1.0
+                            );
+                            ADD_LINE(lower1.x, lower1.y, 0.0, 0.0, 0.0, 0.0);
+
+                            ADD_LINE(upper0.x, upper0.y, 0.0, 0.0, 0.0, 0.0);
+                            ADD_LINE(
+                                upper0.x, upper0.y,
+                                0.941,
+                                0.459,
+                                0.384,
+                                1.0
+                            );
+                            ADD_LINE(
+                                upper1.x, upper1.y,
+                                0.941,
+                                0.459,
+                                0.384,
+                                1.0
+                            );
+                            ADD_LINE(upper1.x, upper1.y, 0.0, 0.0, 0.0, 0.0);
+                        }
 
                         break;
                     }

@@ -40,6 +40,11 @@ typedef struct {
     nv_float impulse; /**< Accumulated impulse. */
     nv_float max_impulse; /**< Max force * dt. */
 
+    nv_float lower_impulse; /**< Accumulated lower limit impulse. */
+    nv_float upper_impulse; /**< Accumulated upper limit impulse. */
+    nv_float lower_bias; /**< Lower limit position correction bias. */
+    nv_float upper_bias; /**< Upper limit position correction bias. */
+
     // Soft-constraint coefficients for the incremental lambda
     nv_float bias_rate;
     nv_float mass_coeff;
@@ -49,6 +54,9 @@ typedef struct {
         Public members (setters & getters)
     */
     nv_float length;
+    nv_bool enable_limits;
+    nv_float lower_length;
+    nv_float upper_length;
     nvVector2 anchor_a;
     nvVector2 anchor_b;
     nv_float max_force;
@@ -67,10 +75,13 @@ typedef struct {
 typedef struct {
     nvRigidBody *a; /**< Body A. */
     nvRigidBody *b; /**< Body B. */
-    nv_float length; /**< Length of the distance constraint. */
+    nv_float length; /**< Rest length of the distance constraint. */
     nvVector2 anchor_a; /**< Local anchor point on body A. */
     nvVector2 anchor_b; /**< Local anchor point on body B. */
     nv_float max_force; /**< Maximum force allowed to solve the constraint. */
+    nv_bool enable_limits; /**< Whether to enable upper and lower limits or not. */
+    nv_float lower_length; /**< Lower length limit. */
+    nv_float upper_length; /**< Upper length limit. */
     nv_bool soft; /**< Is this distance constraint soft (spring behavior)? */
     nv_float hertz; /**< Spring frequency. Has no effect if constraint is not soft. */
     nv_float damping; /**< Spring damping ratio. Has no effect if constraint is not soft. */
@@ -83,6 +94,9 @@ static const nvDistanceConstraintInitializer nvDistanceConstraintInitializer_def
     {0.0f, 0.0f},
     {0.0f, 0.0f},
     NV_INF,
+    false,
+    0.5f,
+    1.5f,
     false,
     3.0f,
     0.3f
@@ -119,7 +133,7 @@ nvRigidBody *nvDistanceConstraint_get_body_a(const nvConstraint *cons);
 nvRigidBody *nvDistanceConstraint_get_body_b(const nvConstraint *cons);
 
 /**
- * @brief Set length of the distance constraint.
+ * @brief Set rest length of the distance constraint.
  * 
  * @param cons Constraint
  * @param length Length
@@ -127,7 +141,7 @@ nvRigidBody *nvDistanceConstraint_get_body_b(const nvConstraint *cons);
 void nvDistanceConstraint_set_length(nvConstraint *cons, nv_float length);
 
 /**
- * @brief Get length of the distance constraint.
+ * @brief Get rest length of the distance constraint.
  * 
  * @param cons Constraint
  * @return nv_float
@@ -189,6 +203,58 @@ void nvDistanceConstraint_set_max_force(nvConstraint *cons, nv_float max_force);
  * @return nv_float
  */
 nv_float nvDistanceConstraint_get_max_force(const nvConstraint *cons);
+
+/**
+ * @brief Set whether limits are enabled or not.
+ * 
+ * @param cons Constraint
+ * @param limits Limits are enabled?
+ */
+void nvDistanceConstraint_set_limits(nvConstraint *cons, nv_bool limits);
+
+/**
+ * @brief Get whether limits are enabled or not.
+ * 
+ * @param cons Constraint
+ * @return nv_bool 
+ */
+nv_bool nvDistanceConstraint_get_limits(const nvConstraint *cons);
+
+/**
+ * @brief Set upper length limit.
+ * 
+ * The upper length limit must be higher than the lower length limit.
+ * 
+ * @param cons Constraint
+ * @param upper_length Upper length limit
+ */
+void nvDistanceConstraint_set_upper_length(nvConstraint *cons, nv_float upper_length);
+
+/**
+ * @brief Get upper length limit.
+ * 
+ * @param cons Constraint
+ * @return nv_float 
+ */
+nv_float nvDistanceConstraint_get_upper_length(const nvConstraint *cons);
+
+/**
+ * @brief Set lower length limit.
+ * 
+ * The lower length limit must be lower than the upper length limit.
+ * 
+ * @param cons Constraint
+ * @param lower_length 
+ */
+void nvDistanceConstraint_set_lower_length(nvConstraint *cons, nv_float lower_length);
+
+/**
+ * @brief Get lower length limit.
+ * 
+ * @param cons 
+ * @return nv_float 
+ */
+nv_float nvDistanceConstraint_get_lower_length(const nvConstraint *cons);
 
 /**
  * @brief Enable/disable soft constraint (spring behavior).
