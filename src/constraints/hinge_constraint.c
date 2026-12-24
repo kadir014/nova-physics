@@ -174,6 +174,81 @@ nv_float nvHingeConstraint_get_max_force(const nvConstraint *cons) {
     return hinge_cons->max_force;
 }
 
+nv_float nvHingeConstraint_get_angle(const nvConstraint *cons) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    return hinge_cons->angle;
+}
+
+void nvHingeConstraint_set_motor(nvConstraint *cons, nv_bool motor) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    hinge_cons->enable_motor = motor;
+}
+
+nv_bool nvHingeConstraint_get_motor(const nvConstraint *cons) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    return hinge_cons->enable_motor;
+}
+
+void nvHingeConstraint_set_motor_target_speed(nvConstraint *cons, nv_float target_speed) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    hinge_cons->motor_target_speed = target_speed;
+}
+
+nv_float nvHingeConstraint_get_motor_target_speed(const nvConstraint *cons) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    return hinge_cons->motor_target_speed;
+}
+
+void nvHingeConstraint_set_motor_max_torque(nvConstraint *cons, nv_float max_torque) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    hinge_cons->motor_max_torque = max_torque;
+}
+
+nv_float nvHingeConstraint_get_motor_max_torque(const nvConstraint *cons) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    return hinge_cons->motor_max_torque;
+}
+
+void nvHingeConstraint_set_servo(nvConstraint *cons, nv_bool servo) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    hinge_cons->enable_servo = true;
+}
+
+nv_bool nvHingeConstraint_get_servo(const nvConstraint *cons) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    return hinge_cons->enable_servo;
+}
+
+void nvHingeConstraint_set_servo_target_angle(nvConstraint *cons, nv_float target_angle) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    hinge_cons->servo_target_angle = target_angle;
+}
+
+nv_float nvHingeConstraint_get_servo_target_angle(const nvConstraint *cons) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    return hinge_cons->servo_target_angle;
+}
+
+void nvHingeConstraint_set_servo_max_torque(nvConstraint *cons, nv_float max_torque) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    hinge_cons->servo_max_torque = max_torque;
+}
+
+nv_float nvHingeConstraint_get_servo_max_torque(const nvConstraint *cons) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    return hinge_cons->servo_max_torque;
+}
+
+void nvHingeConstraint_set_servo_soft_parameters(nvConstraint *cons, nvSoftParameters soft) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    hinge_cons->servo_soft = soft;
+}
+
+nvSoftParameters nvHingeConstraint_get_servo_soft_parameters(const nvConstraint *cons) {
+    nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
+    return hinge_cons->servo_soft;
+}
+
 void nvHingeConstraint_presolve(
     nvConstraint *cons,
     nv_float dt,

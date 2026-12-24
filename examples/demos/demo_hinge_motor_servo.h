@@ -81,12 +81,14 @@ void HingeMotorServo_setup(ExampleContext *example) {
 }
 
 void HingeMotorServo_update(ExampleContext *example) {
-    nvHingeConstraint *mouse_servo = HingeMotorServo_mouse_servo->def;
+    nvConstraint *mouse_servo = HingeMotorServo_mouse_servo;
 
-    nvVector2 anchor = nvHingeConstraint_get_anchor(HingeMotorServo_mouse_servo);
+    nvVector2 anchor = nvHingeConstraint_get_anchor(mouse_servo);
     nvVector2 delta = nvVector2_sub(example->before_zoom, anchor);
     nv_float raw_target = nv_atan2(delta.y, delta.x);
-    nv_float current_angle = mouse_servo->angle; // TODO: get_angle
+    nv_float current_angle = nvHingeConstraint_get_angle(mouse_servo);
+
+    // TODO: Perhaps make the shortest angle difference an implementation in hinge constraint?
 
     // Shortest delta in [-PI, PI)
     nv_float diff = nv_fmod(raw_target - current_angle + NV_PI, NV_TAU);
@@ -95,8 +97,7 @@ void HingeMotorServo_update(ExampleContext *example) {
 
     nv_float continuous_target = current_angle + diff;
 
-    // TODO: Use servo method
-    mouse_servo->servo_target_angle = continuous_target;
+    nvHingeConstraint_set_servo_target_angle(mouse_servo, continuous_target);
 
 
     char display_buf[32];

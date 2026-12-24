@@ -247,8 +247,118 @@ void nvHingeConstraint_set_max_force(nvConstraint *cons, nv_float max_force);
  */
 nv_float nvHingeConstraint_get_max_force(const nvConstraint *cons);
 
-// TODO: Servo and motor methods
-// TODO: get_angle
+/**
+ * @brief Get the current angle of the hinge constraint frame.
+ * 
+ * @param cons Constraint
+ * @return nv_float 
+ */
+nv_float nvHingeConstraint_get_angle(const nvConstraint *cons);
+
+/**
+ * @brief Enable/disable the motor.
+ * 
+ * @param cons Constraint
+ */
+void nvHingeConstraint_set_motor(nvConstraint *cons, nv_bool motor);
+
+/**
+ * @brief Get whether the motor is enabled or disabled.
+ * 
+ * @param cons Constraint
+ * @return nv_bool 
+ */
+nv_bool nvHingeConstraint_get_motor(const nvConstraint *cons);
+
+/**
+ * @brief Set the target speed in rad/t for the motor.
+ * 
+ * @param cons Constraint
+ */
+void nvHingeConstraint_set_motor_target_speed(nvConstraint *cons, nv_float target_speed);
+
+/**
+ * @brief Get the target speed in rad/t for the motor.
+ * 
+ * @param cons Constraint
+ * @return nv_float 
+ */
+nv_float nvHingeConstraint_get_motor_target_speed(const nvConstraint *cons);
+
+/**
+ * @brief Set maximum torque limit for the motor.
+ * 
+ * @param cons Constraint
+ */
+void nvHingeConstraint_set_motor_max_torque(nvConstraint *cons, nv_float max_torque);
+
+/**
+ * @brief Get maximum torque limit for the motor.
+ * 
+ * @param cons Constraint
+ * @return nv_float 
+ */
+nv_float nvHingeConstraint_get_motor_max_torque(const nvConstraint *cons);
+
+/**
+ * @brief Enable/disable the servo.
+ * 
+ * @param cons Constraint
+ */
+void nvHingeConstraint_set_servo(nvConstraint *cons, nv_bool servo);
+
+/**
+ * @brief Get whether the servo is enabled or disabled.
+ * 
+ * @param cons Constraint
+ * @return nv_bool 
+ */
+nv_bool nvHingeConstraint_get_servo(const nvConstraint *cons);
+
+/**
+ * @brief Set the target angle in radians for the servo.
+ * 
+ * @param cons Constraint
+ */
+void nvHingeConstraint_set_servo_target_angle(nvConstraint *cons, nv_float target_angle);
+
+/**
+ * @brief Get the target angle in radians for the servo.
+ * 
+ * @param cons Constraint
+ * @return nv_float 
+ */
+nv_float nvHingeConstraint_get_servo_target_angle(const nvConstraint *cons);
+
+/**
+ * @brief Set maximum torque limit for the servo.
+ * 
+ * @param cons Constraint
+ */
+void nvHingeConstraint_set_servo_max_torque(nvConstraint *cons, nv_float max_torque);
+
+/**
+ * @brief Get maximum torque limit for the servo.
+ * 
+ * @param cons Constraint
+ * @return nv_float 
+ */
+nv_float nvHingeConstraint_get_servo_max_torque(const nvConstraint *cons);
+
+/**
+ * @brief Set soft (spring) behavior of the servo.
+ * 
+ * @param cons Constraint
+ */
+void nvHingeConstraint_set_servo_soft_parameters(nvConstraint *cons, nvSoftParameters soft);
+
+/**
+ * @brief Get soft (spring) behavior of the servo.
+ * 
+ * @param cons Constraint
+ * @return nv_float 
+ */
+nvSoftParameters nvHingeConstraint_get_servo_soft_parameters(const nvConstraint *cons);
 
 
 /**
