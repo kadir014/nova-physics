@@ -53,9 +53,11 @@ typedef int nv_bool;
     #define nv_cos cos
     #define nv_tan tan
     #define nv_atan2 atan2
+    #define nv_acos acos
     #define nv_log log
     #define nv_floor floor
     #define nv_ceil ceil
+    #define nv_fmod fmod
 
 #else
 
@@ -69,9 +71,11 @@ typedef int nv_bool;
     #define nv_cos cosf
     #define nv_tan tanf
     #define nv_atan2 atan2f
+    #define nv_acos acosf
     #define nv_log logf
     #define nv_floor floorf
     #define nv_ceil ceilf
+    #define nv_fmod fmodf
 
 #endif
 

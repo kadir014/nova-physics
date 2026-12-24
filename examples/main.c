@@ -24,6 +24,7 @@
 #include "demos/demo_distance_constraint.h"
 #include "demos/demo_hinge_constraint.h"
 #include "demos/demo_spline_constraint.h"
+#include "demos/demo_hinge_motor_servo.h"
 
 #include "demos/demo_solver_events.h"
 #include "demos/demo_one_way_platform.h"
@@ -686,6 +687,7 @@ int main(int argc, char *argv[]) {
     ExampleEntry_register("Distance Constraint", DistanceConstraint_setup, DistanceConstraint_update);
     ExampleEntry_register("Hinge Constraint", HingeConstraint_setup, HingeConstraint_update);
     ExampleEntry_register("Spline Constraint", SplineConstraint_setup, SplineConstraint_update);
+    ExampleEntry_register("Hinge - Motor and Servo", HingeMotorServo_setup, HingeMotorServo_update);
 
     // Event demos
     ExampleEntry_register("Solver Events", SolverEvents_setup, SolverEvents_update);
@@ -721,7 +723,7 @@ int main(int argc, char *argv[]) {
     // TODO: OH MY GOD PLEASE FIND A MORE ELEGANT SOLUTION
     int row_i = 0;
     int row0[] = {row_i++, row_i++, row_i++, row_i++, row_i++, row_i++};
-    int row1[] = {row_i++, row_i++, row_i++};
+    int row1[] = {row_i++, row_i++, row_i++, row_i++};
     int row2[] = {row_i++, row_i++, row_i++};
     int row3[] = {row_i++, row_i++, row_i++, row_i++, row_i++};
     int row4[] = {row_i++, row_i++, row_i++};
@@ -762,9 +764,9 @@ int main(int argc, char *argv[]) {
     example.mouse_cons = NULL;
     nvDistanceConstraintInitializer mouse_cons_init = nvDistanceConstraintInitializer_default;
     mouse_cons_init.length = 0.05f;
-    mouse_cons_init.soft = true;
-    mouse_cons_init.hertz = 3.0f;
-    mouse_cons_init.damping = 1.0f;
+    mouse_cons_init.soft.enabled = true;
+    mouse_cons_init.soft.hertz = 3.0f;
+    mouse_cons_init.soft.damping = 1.0f;
 
     nvProfilerGraph prof_graph = {0};
     bool draw_profiler_graph = false;
@@ -1998,6 +2000,7 @@ int main(int argc, char *argv[]) {
                             p = hinge_cons->anchor;
                             pa = hinge_cons->anchor;
                         }
+                        nvVector2 pa0 = pa;
                         p = world_to_screen(&example, p);
                         p = normalize_coords(&example, p);
                         pa = world_to_screen(&example, pa);
@@ -2028,6 +2031,7 @@ int main(int argc, char *argv[]) {
                             p = hinge_cons->anchor;
                             pb = hinge_cons->anchor;
                         }
+                        nvVector2 pb0 = pb;
                         p = world_to_screen(&example, p);
                         p = normalize_coords(&example, p);
                         pb = world_to_screen(&example, pb);
@@ -2089,16 +2093,7 @@ int main(int argc, char *argv[]) {
                             // to body A.
                             nv_float angle = 0.0;
                             if (cons->a && cons->b) {
-                                nv_float angle_b = nvRigidBody_get_angle(cons->b);
                                 nv_float angle_a = nvRigidBody_get_angle(cons->a);
-                                
-                                // nv_float delta = nv_atan2(
-                                //     nv_sin(angle_b - angle_a),
-                                //     nv_cos(angle_b - angle_a)
-                                // );
-
-                                // angle = angle_a + delta * 0.5f;
-                                // angle *= -1.0f;
 
                                 angle = -angle_a;
                             }

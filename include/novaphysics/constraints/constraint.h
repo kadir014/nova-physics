@@ -139,6 +139,66 @@ static inline nv_bool nvIgnoredConstraintPair_comparer(void *a, void *b) {
 
 
 /**
+ * @brief Soft constraint (spring) parameters.
+ */
+typedef struct {
+    nv_bool enabled; /**< Is the soft formulation enabled for this constraint? If not, the constraint is hard. */
+    nv_float hertz; /**< Frequency of the spring in cycles per second. Independent of mass, higher is stiffer.
+    
+                         Try to keep it below at least half of the simulation step rate. */
+    nv_float damping; /**< Dimensionless damping ratio.
+                               - <b>< 1</b>: The spring oscillates around its rest length (bouncy).
+                               - <b>= 1</b>: Critically damped and returns to equilbrium as fast as possible.
+                               - <b>> 1</b>: Heavily damped (sluggish). */
+} nvSoftParameters;
+
+
+/**
+ * @brief Calculate soft constraint formulation from hertz and damping.
+ * 
+ * Sets the formulation terms to default values if soft is not enabled.
+ * 
+ * @param soft Soft constraint parameters.
+ * @param dt Time step length.
+ * @param bias_rate Position constraint error bias rate.
+ * @param mass_coeff Effective mass coefficient.
+ * @param impulse_coeff Lambda coefficient.
+ */
+static inline void nv_calc_soft_formulation(
+    nvSoftParameters soft,
+    nv_float dt,
+    nv_float *bias_rate,
+    nv_float *mass_coeff,
+    nv_float *impulse_coeff
+) {
+    if (!bias_rate || !mass_coeff || !impulse_coeff) return;
+
+    if (!soft.enabled) {
+        *bias_rate = 1.0f;
+        *mass_coeff = 1.0f;
+        *impulse_coeff = 0.0f;
+        return;
+    }
+
+    /*
+        Soft-constraint formulation
+        https://box2d.org/files/ErinCatto_SoftConstraints_GDC2011.pdf
+        https://box2d.org/posts/2024/02/solver2d/
+    */
+
+    nv_float zeta = soft.damping;
+    nv_float omega = NV_TAU * soft.hertz; // Angular frequency
+    nv_float omega_dt = omega * dt;
+    nv_float a1 = 2.0f * zeta + omega_dt;
+    nv_float a2 = omega_dt * a1;
+    nv_float a3 = 1.0f / (1.0f + a2);
+    *bias_rate = omega / a1;
+    *mass_coeff = a2 * a3;
+    *impulse_coeff = a3;
+}
+
+
+/**
  * @brief Constraint types.
  * 
  * Contact constraint is not included because it's handled internally by the engine.

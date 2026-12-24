@@ -10,8 +10,11 @@ Constraints
     spline_constraint.rst
 
 
-Base Constraint
-===============
+Base
+====
+
+.. doxygenstruct:: nvSoftParameters
+    :members:
 
 .. doxygenstruct:: nvConstraint
     :members:

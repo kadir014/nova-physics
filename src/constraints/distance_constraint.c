@@ -62,8 +62,6 @@ nvConstraint *nvDistanceConstraint_new(nvDistanceConstraintInitializer init) {
     dist_cons->upper_length = init.upper_length;
 
     dist_cons->soft = init.soft;
-    dist_cons->hertz = init.hertz;
-    dist_cons->damping = init.damping;
 
     dist_cons->xanchor_a = nvVector2_zero;
     dist_cons->xanchor_b = nvVector2_zero;
@@ -78,8 +76,8 @@ nvConstraint *nvDistanceConstraint_new(nvDistanceConstraintInitializer init) {
     dist_cons->upper_impulse = 0.0f;
     dist_cons->upper_bias = 0.0f;
 
-    dist_cons->bias_rate = 0.0f;
-    dist_cons->mass_coeff = 0.0f;
+    dist_cons->bias_rate = 1.0f;
+    dist_cons->mass_coeff = 1.0f;
     dist_cons->impulse_coeff = 0.0f;
 
     return cons;
@@ -185,34 +183,14 @@ nv_float nvDistanceConstraint_get_lower_length(const nvConstraint *cons) {
     return dist_cons->lower_length;
 }
 
-void nvDistanceConstraint_set_soft(nvConstraint *cons, nv_bool soft) {
+void nvDistanceConstraint_set_soft_parameters(nvConstraint *cons, nvSoftParameters soft) {
     nvDistanceConstraint *dist_cons = (nvDistanceConstraint *)cons->def;
     dist_cons->soft = soft;
 }
 
-nv_bool nvDistanceConstraint_get_soft(const nvConstraint *cons) {
+nvSoftParameters nvDistanceConstraint_get_soft_parameters(const nvConstraint *cons) {
     nvDistanceConstraint *dist_cons = (nvDistanceConstraint *)cons->def;
     return dist_cons->soft;
-}
-
-void nvDistanceConstraint_set_hertz(nvConstraint *cons, nv_float hertz) {
-    nvDistanceConstraint *dist_cons = (nvDistanceConstraint *)cons->def;
-    dist_cons->hertz = hertz;
-}
-
-nv_float nvDistanceConstraint_get_hertz(const nvConstraint *cons) {
-    nvDistanceConstraint *dist_cons = (nvDistanceConstraint *)cons->def;
-    return dist_cons->hertz;
-}
-
-void nvDistanceConstraint_set_damping(nvConstraint *cons, nv_float damping) {
-    nvDistanceConstraint *dist_cons = (nvDistanceConstraint *)cons->def;
-    dist_cons->damping = damping;
-}
-
-nv_float nvDistanceConstraint_get_damping(const nvConstraint *cons) {
-    nvDistanceConstraint *dist_cons = (nvDistanceConstraint *)cons->def;
-    return dist_cons->damping;
 }
 
 void nvDistanceConstraint_presolve(
@@ -274,21 +252,15 @@ void nvDistanceConstraint_presolve(
 
     dist_cons->max_impulse = dist_cons->max_force * dt;
 
-    /*
-        Soft-constraint formulation
-        https://box2d.org/files/ErinCatto_SoftConstraints_GDC2011.pdf
-        https://box2d.org/posts/2024/02/solver2d/
-    */
-    if (dist_cons->soft) {
-        nv_float zeta = dist_cons->damping;
-        nv_float omega = 2.0f * NV_PI * dist_cons->hertz;
-        nv_float a1 = 2.0f * zeta + omega * dt;
-        nv_float a2 = dt * omega * a1;
-        nv_float a3 = 1.0f / (1.0f + a2);
-        dist_cons->bias_rate = omega / a1;
-        dist_cons->mass_coeff = a2 * a3;
-        dist_cons->impulse_coeff = a3;
+    nv_calc_soft_formulation(
+        dist_cons->soft,
+        dt,
+        &dist_cons->bias_rate,
+        &dist_cons->mass_coeff,
+        &dist_cons->impulse_coeff
+    );
 
+    if (dist_cons->soft.enabled) {
         // Bias is only separation on constraint axis for soft formulation
         dist_cons->bias = offset;
 
@@ -298,10 +270,6 @@ void nvDistanceConstraint_presolve(
         }
     }
     else {
-        dist_cons->bias_rate = 1.0f;
-        dist_cons->mass_coeff = 1.0f;
-        dist_cons->impulse_coeff = 0.0f;
-
         // Baumgarte stabilization bias
         dist_cons->bias = baumgarte * inv_dt * offset;
 
@@ -383,6 +351,8 @@ void nvDistanceConstraint_solve(nvConstraint *cons) {
 
     nv_float vn = nvVector2_dot(rv, dist_cons->normal);
 
+    nv_float limit = dist_cons->max_impulse;
+
     if (dist_cons->enable_limits) {
         // Lower
         {
@@ -391,7 +361,8 @@ void nvDistanceConstraint_solve(nvConstraint *cons) {
             lambda -= dist_cons->impulse_coeff * dist_cons->lower_impulse;
 
             nv_float lambda0 = dist_cons->lower_impulse;
-            dist_cons->lower_impulse = NV_MAX(0.0f, lambda0 + lambda);
+            nv_float lambda_new = lambda0 + lambda;
+            dist_cons->lower_impulse = nv_fclamp(lambda_new, 0.0f, limit); //NV_MAX(0.0f, lambda_new);
             lambda = dist_cons->lower_impulse - lambda0;
 
             nvVector2 impulse = nvVector2_mul(dist_cons->normal, lambda);
@@ -401,35 +372,32 @@ void nvDistanceConstraint_solve(nvConstraint *cons) {
         }
         // Upper
         {
-            // TODO:
-            // I should reecalculate these because lower limit might have changed velocities
-            // But what even is the chance of that happening?
-            // if (!a) {
-            //     linear_velocity_a = nvVector2_zero;
-            //     angular_velocity_a = 0.0f;
-            // } else {
-            //     linear_velocity_a = a->linear_velocity;
-            //     angular_velocity_a = a->angular_velocity;
-            // }
-            // if (!b) {
-            //     linear_velocity_b = nvVector2_zero;
-            //     angular_velocity_b = 0.0f;
-            // } else {
-            //     linear_velocity_b = b->linear_velocity;
-            //     angular_velocity_b = b->angular_velocity;
-            // }
-            // rv = nv_calc_relative_velocity(
-            //     linear_velocity_a, angular_velocity_a, dist_cons->xanchor_a,
-            //     linear_velocity_b, angular_velocity_b, dist_cons->xanchor_b
-            // );
-            // vn = nvVector2_dot(rv, dist_cons->normal);
+            if (!a) {
+                linear_velocity_a = nvVector2_zero;
+                angular_velocity_a = 0.0f;
+            } else {
+                linear_velocity_a = a->linear_velocity;
+                angular_velocity_a = a->angular_velocity;
+            }
+            if (!b) {
+                linear_velocity_b = nvVector2_zero;
+                angular_velocity_b = 0.0f;
+            } else {
+                linear_velocity_b = b->linear_velocity;
+                angular_velocity_b = b->angular_velocity;
+            }
+            rv = nv_calc_relative_velocity(
+                linear_velocity_a, angular_velocity_a, dist_cons->xanchor_a,
+                linear_velocity_b, angular_velocity_b, dist_cons->xanchor_b
+            );
+            vn = nvVector2_dot(rv, dist_cons->normal);
 
             nv_float lambda = (dist_cons->upper_bias * dist_cons->bias_rate + vn);
             lambda *= dist_cons->mass * -dist_cons->mass_coeff;
             lambda -= dist_cons->impulse_coeff * dist_cons->upper_impulse;
 
             nv_float lambda0 = dist_cons->upper_impulse;
-            dist_cons->upper_impulse = NV_MIN(0.0f, lambda0 + lambda);
+            dist_cons->upper_impulse = nv_fclamp(lambda0 + lambda, -limit, 0.0f); //NV_MIN(0.0f, lambda0 + lambda);
             lambda = dist_cons->upper_impulse - lambda0;
 
             nvVector2 impulse = nvVector2_mul(dist_cons->normal, lambda);
@@ -445,7 +413,6 @@ void nvDistanceConstraint_solve(nvConstraint *cons) {
         lambda -= dist_cons->impulse_coeff * dist_cons->impulse;
 
         // Accumulate impulse
-        nv_float limit = dist_cons->max_impulse;
         nv_float lambda0 = dist_cons->impulse;
         dist_cons->impulse = nv_fclamp(lambda0 + lambda, -limit, limit);
         lambda = dist_cons->impulse - lambda0;

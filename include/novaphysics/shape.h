@@ -21,7 +21,7 @@
 /**
  * @file shape.h
  * 
- * @brief Collision shape implementations.
+ * @brief Collision primitives and filter implementations.
  */
 
 
@@ -79,14 +79,14 @@ static inline nv_bool nvCollisionFilter_eval(
 
 
 /**
- * @brief Shape type enumerator.
+ * @brief Primitive collision shape types.
  */
 typedef enum {
-    nvShapeType_CIRCLE, /**< Circle is the simplest collision shape. */
-    nvShapeType_POLYGON /**< Convex polygon shape.
-    
-                             It's more complex than circle shape and the
-                             calculations gets more expensive as the vertex count goes higher. */
+    nvShapeType_CIRCLE, /**< Simplest primitive. Small memory footprint and cheap queries. */
+    nvShapeType_POLYGON /**< Convex polygon shape. @n
+                             If you need concave polygons, you need to decompose yourself and add multiple
+                             shapes to one body. @n
+                             Calculations gets more expensive as the vertex count goes higher. */
 } nvShapeType;
 
 
@@ -146,22 +146,21 @@ typedef struct {
 /**
  * @brief Create a new circle shape.
  * 
- * Returns `NULL` on error. Use @ref nv_get_error to get more information.
- * 
- * @param center Center position relative to body position
- * @param radius Radius
- * @return nvShape *
+ * @param center Center position relative to body position.
+ * @param radius Radius.
+ * @return `NULL` on error. Use @ref nv_get_error to get more information.
  */
 nvShape *nvCircleShape_new(nvVector2 center, nv_float radius);
 
 /**
  * @brief Create a new convex polygon shape.
  * 
- * Returns `NULL` on error. Use @ref nv_get_error to get more information.
+ * @note Do not use this function to create a convex polygon from vertices, instead
+ *       use @ref nvConvexHullShape_new function.
  * 
- * @param vertices Array of vertices
- * @param offset Offset to centroid
- * @return nvShape *
+ * @param vertices Array of vertices.
+ * @param offset Offset to centroid.
+ * @return `NULL` on error. Use @ref nv_get_error to get more information.
  */
 nvShape *nvPolygonShape_new(
     nvVector2 *vertices,
@@ -172,49 +171,41 @@ nvShape *nvPolygonShape_new(
 /**
  * @brief Create a new polygon shape that is a rectangle.
  * 
- * Returns `NULL` on error. Use @ref nv_get_error to get more information.
- * 
- * @param width Width
- * @param height Height
- * @param offset Offset to centroid
- * @return nvShape *
+ * @param width Full width.
+ * @param height Full height.
+ * @param offset Offset to centroid.
+ * @return `NULL` on error. Use @ref nv_get_error to get more information.
  */
 nvShape *nvRectShape_new(nv_float width, nv_float height, nvVector2 offset);
 
 /**
  * @brief Create a new polygon shape that is a rectangle.
  * 
- * Returns `NULL` on error. Use @ref nv_get_error to get more information.
- * 
- * @param width Width
- * @param height Height
- * @param offset Offset to centroid
- * @return nvShape *
+ * @param width Full width.
+ * @param height Full height.
+ * @param offset Offset to centroid.
+ * @return `NULL` on error. Use @ref nv_get_error to get more information.
  */
 #define nvBoxShape_new(width, height, offset) (nvRectShape_new(width, height, offset))
 
 /**
  * @brief Create a new polygon shape that is a regular n-gon.
  * 
- * Returns `NULL` on error. Use @ref nv_get_error to get more information.
- * 
- * @param n Number of vertices or edges
- * @param radius Length of a vertex from the centroid
- * @param offset Offset to centroid
- * @return nvShape *
+ * @param n Number of vertices or edges.
+ * @param radius Distance of one vertex to the centroid.
+ * @param offset Offset to centroid.
+ * @return `NULL` on error. Use @ref nv_get_error to get more information.
  */
 nvShape *nvNGonShape_new(size_t n, nv_float radius, nvVector2 offset);
 
 /**
  * @brief Create a new polygon shape from a convex hull of an array of points.
  * 
- * Returns `NULL` on error. Use @ref nv_get_error to get more information.
- * 
- * @param points Points to generate a convex hull from
- * @param num_points Number of points
- * @param offset Offset to centroid
+ * @param points Point cloud to generate a convex hull from.
+ * @param num_points Number of points.
+ * @param offset Offset to centroid.
  * @param bool Transform hull so the centroid is at origin?
- * @return nvShape * 
+ * @return `NULL` on error. Use @ref nv_get_error to get more information.
  */
 nvShape *nvConvexHullShape_new(
     nvVector2 *points,

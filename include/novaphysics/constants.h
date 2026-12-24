@@ -25,6 +25,7 @@
 
 #define NV_PI      ((nv_float)3.141592653589793238462643383279502884)
 #define NV_HALF_PI ((nv_float)1.570796326794896619231321691639751442)
+#define NV_QTR_PI  ((nv_float)0.785398163397448309615660845819875721)
 #define NV_TAU     ((nv_float)6.283185307179586476925286766559005768)
 
 // Inverse golden ratio, for golden-section search.

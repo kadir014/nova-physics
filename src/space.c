@@ -1608,9 +1608,9 @@ nv_uint128 nvSpace_get_state_hash(const nvSpace *space) {
             ADD_NV_FLOAT(def->max_force);
             ADD_NV_FLOAT(def->impulse);
 
-            if (def->soft) {
-                ADD_NV_FLOAT(def->damping);
-                ADD_NV_FLOAT(def->hertz);
+            if (def->soft.enabled) {
+                ADD_NV_FLOAT(def->soft.hertz);
+                ADD_NV_FLOAT(def->soft.damping);
             }
         }
         else if (cons->type == nvConstraintType_HINGE) {

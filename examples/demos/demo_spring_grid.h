@@ -56,9 +56,9 @@ void SpringGrid_setup(ExampleContext *example) {
     }
 
     nvDistanceConstraintInitializer spring_init = nvDistanceConstraintInitializer_default;
-    spring_init.soft = springgrid_enable_spring;
-    spring_init.hertz = 2.5f;
-    spring_init.damping = 0.2f;
+    spring_init.soft.enabled = springgrid_enable_spring;
+    spring_init.soft.hertz = 2.5f;
+    spring_init.soft.damping = 0.2f;
     spring_init.anchor_a = nvVector2_zero;
     spring_init.anchor_b = nvVector2_zero;
 

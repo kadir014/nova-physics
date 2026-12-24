@@ -78,9 +78,9 @@ void DistanceConstraint_setup(ExampleContext *example) {
         cons_init.b = body0;
         cons_init.length = 5.0f;
         cons_init.anchor_a = NV_VECTOR2(74.0f, 10.0f);
-        cons_init.soft = true;
-        cons_init.hertz = 3.0f;
-        cons_init.damping = 0.1f;
+        cons_init.soft.enabled = true;
+        cons_init.soft.hertz = 3.0f;
+        cons_init.soft.damping = 0.1f;
         nvConstraint *dist0_cons = nvDistanceConstraint_new(cons_init);
         nvSpace_add_constraint(example->space, dist0_cons);
 
@@ -155,9 +155,9 @@ void DistanceConstraint_setup(ExampleContext *example) {
         cons_init.b = body0;
         cons_init.length = 5.0f;
         cons_init.anchor_a = NV_VECTOR2(74.0f, 35.0f);
-        cons_init.soft = true;
-        cons_init.hertz = 1.2f;
-        cons_init.damping = 0.1f;
+        cons_init.soft.enabled = true;
+        cons_init.soft.hertz = 1.2f;
+        cons_init.soft.damping = 0.1f;
         nvConstraint *dist0_cons = nvDistanceConstraint_new(cons_init);
         nvSpace_add_constraint(example->space, dist0_cons);
 
@@ -173,7 +173,7 @@ void DistanceConstraint_setup(ExampleContext *example) {
         nvDistanceConstraintInitializer cons_init = nvDistanceConstraintInitializer_default;
         cons_init.a = NULL;
         cons_init.length = 5.0f;
-        cons_init.soft = true;
+        cons_init.soft.enabled = true;
 
         /*
             Spring frequency 0.25 -> 10.0
@@ -186,8 +186,8 @@ void DistanceConstraint_setup(ExampleContext *example) {
         */
 
         for (size_t x = 0; x < 10; x++) {
-            cons_init.hertz = 0.25f + (nv_float)x * 1.0f;
-            cons_init.damping = 0.0f;
+            cons_init.soft.hertz = 0.25f + (nv_float)x * 1.0f;
+            cons_init.soft.damping = 0.0f;
 
             nvRigidBodyInitializer body_init = nvRigidBodyInitializer_default;
             body_init.type = nvRigidBodyType_DYNAMIC;

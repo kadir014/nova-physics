@@ -48,6 +48,13 @@ nvConstraint *nvHingeConstraint_new(nvHingeConstraintInitializer init) {
     hinge_cons->upper_limit = init.upper_limit;
     hinge_cons->max_force = init.max_force;
     hinge_cons->angle = 0.0f;
+    hinge_cons->enable_servo = init.enable_servo;
+    hinge_cons->servo_target_angle = init.servo_target_angle;
+    hinge_cons->servo_max_torque = init.servo_max_torque;
+    hinge_cons->servo_soft = init.servo_soft;
+    hinge_cons->enable_motor = init.enable_motor;
+    hinge_cons->motor_target_speed = init.motor_target_speed;
+    hinge_cons->motor_max_torque = init.motor_max_torque;
 
     nv_float angle_a, angle_b;
     if (init.a) {
@@ -73,6 +80,7 @@ nvConstraint *nvHingeConstraint_new(nvHingeConstraintInitializer init) {
     hinge_cons->lower_bias = 0.0f;
     hinge_cons->upper_bias = 0.0f;
     hinge_cons->axial_mass = 0.0f;
+
     hinge_cons->xanchor_a = nvVector2_zero;
     hinge_cons->xanchor_b = nvVector2_zero;
     hinge_cons->bias = nvVector2_zero;
@@ -81,6 +89,16 @@ nvConstraint *nvHingeConstraint_new(nvHingeConstraintInitializer init) {
     hinge_cons->mass_yy = 0.0f;
     hinge_cons->impulse = nvVector2_zero;
     hinge_cons->max_impulse = 0.0f;
+
+    hinge_cons->motor_impulse = 0.0f;
+    hinge_cons->motor_max_impulse = 0.0f;
+
+    hinge_cons->servo_bias = 0.0f;
+    hinge_cons->servo_impulse = 0.0f;
+    hinge_cons->servo_max_impulse = 0.0f;
+    hinge_cons->servo_bias_rate = 1.0f;
+    hinge_cons->servo_mass_coeff = 1.0f;
+    hinge_cons->servo_impulse_coeff = 0.0f;
 
     return cons;
 }
@@ -249,6 +267,39 @@ void nvHingeConstraint_presolve(
 
     nv_float upper_c = hinge_cons->upper_limit - hinge_cons->angle;
     hinge_cons->upper_bias = NV_MAX(upper_c, 0.0f) * baumgarte * inv_dt;
+
+    if (hinge_cons->enable_servo) {
+        // Servo (position motor constraint)
+        // α = Servo target angle
+        // C = θb - θa - θr - α
+        // Cdot = wb - wa
+        // TODO: Jacobian = ...
+        nv_float servo_error = hinge_cons->angle - hinge_cons->servo_target_angle;
+        hinge_cons->servo_max_impulse = hinge_cons->servo_max_torque * dt;
+
+        nv_calc_soft_formulation(
+            hinge_cons->servo_soft,
+            dt,
+            &hinge_cons->servo_bias_rate,
+            &hinge_cons->servo_mass_coeff,
+            &hinge_cons->servo_impulse_coeff
+        );
+
+        if (hinge_cons->servo_soft.enabled) {
+            hinge_cons->servo_bias = servo_error;
+        }
+        else {
+            hinge_cons->servo_bias = servo_error * baumgarte * inv_dt;
+        }
+    }
+
+    if (hinge_cons->enable_motor) {
+        // Motor (velocity motor constraint)
+        // wt = target motor velocity
+        // Cdot = wb - wa - wt
+        // TODO: Jacobian
+        hinge_cons->motor_max_impulse = hinge_cons->motor_max_torque * dt;
+    }
 }
 
 void nvHingeConstraint_warmstart(nvConstraint *cons, nv_bool warmstart) {
@@ -261,6 +312,14 @@ void nvHingeConstraint_warmstart(nvConstraint *cons, nv_bool warmstart) {
         nvVector2 impulse = hinge_cons->impulse;
         nv_float axial_impulse = hinge_cons->lower_impulse - hinge_cons->upper_impulse;
 
+        if (hinge_cons->enable_servo) {
+            axial_impulse += hinge_cons->servo_impulse;
+        }
+
+        if (hinge_cons->enable_motor) {
+            axial_impulse += hinge_cons->motor_impulse;
+        }
+
         if (a) {
             nvRigidBody_apply_impulse(a, nvVector2_neg(impulse), hinge_cons->xanchor_a);
             a->angular_velocity -= a->invinertia * axial_impulse;
@@ -269,12 +328,13 @@ void nvHingeConstraint_warmstart(nvConstraint *cons, nv_bool warmstart) {
             nvRigidBody_apply_impulse(b, impulse, hinge_cons->xanchor_b);
             b->angular_velocity += b->invinertia * axial_impulse;
         }
-        
     }
     else {
         hinge_cons->impulse = nvVector2_zero;
         hinge_cons->upper_impulse = 0.0f;
         hinge_cons->lower_impulse = 0.0f;
+        hinge_cons->servo_impulse = 0.0f;
+        hinge_cons->motor_impulse = 0.0f;
     }
 }
 
@@ -282,6 +342,50 @@ void nvHingeConstraint_solve(nvConstraint *cons, nv_float inv_dt) {
     nvHingeConstraint *hinge_cons = (nvHingeConstraint *)cons->def;
     nvRigidBody *a = cons->a;
     nvRigidBody *b = cons->b;
+
+    // Solver precedence: Servo < Motor < Limits < Point-to-point
+
+    if (hinge_cons->enable_servo) {
+        nv_float wa, wb;
+
+        if (a) wa = a->angular_velocity;
+        else wa = 0.0f;
+        if (b) wb = b->angular_velocity;
+        else wb = 0.0f;
+
+        nv_float cdot = wb - wa;
+        nv_float lambda = (cdot + hinge_cons->servo_bias * hinge_cons->servo_bias_rate);
+        lambda *= hinge_cons->axial_mass * -hinge_cons->servo_mass_coeff;
+        lambda -= hinge_cons->servo_impulse_coeff * hinge_cons->servo_impulse;
+
+        nv_float limit = hinge_cons->servo_max_impulse;
+        nv_float lambda0 = hinge_cons->servo_impulse;
+        hinge_cons->servo_impulse = nv_fclamp(lambda0 + lambda, -limit, limit);
+        lambda = hinge_cons->servo_impulse - lambda0;
+
+        if (a) a->angular_velocity -= lambda * a->invinertia;
+        if (b) b->angular_velocity += lambda * b->invinertia;
+    }
+
+    if (hinge_cons->enable_motor) {
+        nv_float wa, wb;
+
+        if (a) wa = a->angular_velocity;
+        else wa = 0.0f;
+        if (b) wb = b->angular_velocity;
+        else wb = 0.0f;
+
+        nv_float cdot = wb - wa - hinge_cons->motor_target_speed;
+        nv_float lambda = cdot * -hinge_cons->axial_mass;
+        
+        nv_float limit = hinge_cons->motor_max_impulse;
+        nv_float lambda0 = hinge_cons->motor_impulse;
+        hinge_cons->motor_impulse = nv_fclamp(lambda0 + lambda, -limit, limit);
+        lambda = hinge_cons->motor_impulse - lambda0;
+
+        if (a) a->angular_velocity -= lambda * a->invinertia;
+        if (b) b->angular_velocity += lambda * b->invinertia;
+    }
 
     // Solve angular limits
     if (hinge_cons->enable_limits) {

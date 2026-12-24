@@ -60,9 +60,7 @@ typedef struct {
     nvVector2 anchor_a;
     nvVector2 anchor_b;
     nv_float max_force;
-    nv_bool soft;
-    nv_float hertz;
-    nv_float damping;
+    nvSoftParameters soft;
 } nvDistanceConstraint;
 
 
@@ -82,9 +80,7 @@ typedef struct {
     nv_bool enable_limits; /**< Whether to enable upper and lower limits or not. */
     nv_float lower_length; /**< Lower length limit. */
     nv_float upper_length; /**< Upper length limit. */
-    nv_bool soft; /**< Is this distance constraint soft (spring behavior)? */
-    nv_float hertz; /**< Spring frequency. Has no effect if constraint is not soft. */
-    nv_float damping; /**< Spring damping ratio. Has no effect if constraint is not soft. */
+    nvSoftParameters soft; /**< Soft (spring) behavior for the distance constraint. */
 } nvDistanceConstraintInitializer;
 
 static const nvDistanceConstraintInitializer nvDistanceConstraintInitializer_default = {
@@ -97,9 +93,11 @@ static const nvDistanceConstraintInitializer nvDistanceConstraintInitializer_def
     false,
     0.5f,
     1.5f,
-    false,
-    3.0f,
-    0.3f
+    {
+        false,
+        3.0f,
+        0.25
+    }
 };
 
 
@@ -257,58 +255,20 @@ void nvDistanceConstraint_set_lower_length(nvConstraint *cons, nv_float lower_le
 nv_float nvDistanceConstraint_get_lower_length(const nvConstraint *cons);
 
 /**
- * @brief Enable/disable soft constraint (spring behavior).
+ * @brief Set soft constraint parameters (spring behavior).
  * 
  * @param cons Constraint
  * @param spring Bool
  */
-void nvDistanceConstraint_set_soft(nvConstraint *cons, nv_bool spring);
+void nvDistanceConstraint_set_soft_parameters(nvConstraint *cons, nvSoftParameters soft);
 
 /**
- * @brief Get whether soft constraint (spring behavior) is enabled or not.
+ * @brief Get soft constraint parameters (spring behavior).
  * 
  * @param cons Constraint
  * @return nv_bool
  */
-nv_bool nvDistanceConstraint_get_soft(const nvConstraint *cons);
-
-/**
- * @brief Set spring frequency.
- * 
- * This has no effect if constraint is not soft.
- * Use @ref nvDistanceConstraint_set_soft to enable.
- * 
- * @param cons Constraint
- * @param hertz Frequency
- */
-void nvDistanceConstraint_set_hertz(nvConstraint *cons, nv_float hertz);
-
-/**
- * @brief Get spring frequency.
- * 
- * @param cons Constraint
- * @return nv_float
- */
-nv_float nvDistanceConstraint_get_hertz(const nvConstraint *cons);
-
-/**
- * @brief Set spring damping ratio.
- * 
- * This has no effect if constraint is not soft.
- * Use @ref nvDistanceConstraint_set_soft to enable.
- * 
- * @param cons Constraint
- * @param damping Damping ratio
- */
-void nvDistanceConstraint_set_damping(nvConstraint *cons, nv_float damping);
-
-/**
- * @brief Get spring damping ratio.
- * 
- * @param cons Constraint
- * @return nv_float
- */
-nv_float nvDistanceConstraint_get_damping(const nvConstraint *cons);
+nvSoftParameters nvDistanceConstraint_get_soft_parameters(const nvConstraint *cons);
 
 /**
  * @brief Prepare for solving.

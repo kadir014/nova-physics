@@ -50,17 +50,38 @@ typedef struct {
     nv_float mass_yy; /**< Point-to-point constraint effective mass matrix[1, 1]. */
     nvVector2 impulse; /**< Accumulated point-to-point constraint impulse. */
 
-    nv_float max_impulse; /**< Max force * dt. */
+    nv_float max_impulse; /**< Max force * dt for the point-to-point constraint. */
+
+    nv_float motor_impulse; /**< Accumulated motor impulse. */
+    nv_float motor_max_impulse; /**< Max torque * dt for the motor constraint. */
+
+    nv_float servo_bias; /**< Servo constraint position correction bias. */
+    nv_float servo_impulse; /**< Accumulated servo impulse. */
+    nv_float servo_max_impulse; /**< Max torque * dt for the servo constraint. */
+    nv_float servo_bias_rate;
+    nv_float servo_mass_coeff;
+    nv_float servo_impulse_coeff;
 
     /*
         Public members (setters & getters)
     */
     nvVector2 anchor;
+
+    nv_float max_force;
+
     nv_bool enable_limits;
     nv_float upper_limit;
     nv_float lower_limit;
     nv_float angle;
-    nv_float max_force;
+
+    nv_bool enable_motor;
+    nv_float motor_target_speed;
+    nv_float motor_max_torque;
+
+    nv_bool enable_servo;
+    nv_float servo_target_angle;
+    nv_float servo_max_torque;
+    nvSoftParameters servo_soft;
 } nvHingeConstraint;
 
 
@@ -74,20 +95,46 @@ typedef struct {
     nvRigidBody *a; /**< Body A. */
     nvRigidBody *b; /**< Body B. */
     nvVector2 anchor; /**< Anchor point in world space. */
+
     nv_bool enable_limits; /**< Whether to enable angular limits or not. */
     nv_float upper_limit; /**< Upper angle limit. */
     nv_float lower_limit; /**< Lower angle limit. */
-    nv_float max_force; /**< Maximum force allowed to solve the constraint. */
+
+    nv_float max_force; /**< Maximum force allowed to solve the point-to-point constraint. */
+
+    nv_bool enable_motor; /**< Whether to enable motor or not. */
+    nv_float motor_target_speed; /**< Target speed for the motor. */
+    nv_float motor_max_torque; /**< Maximum torque allowed to solve the motor. */
+
+    nv_bool enable_servo; /**< Whether to enable servo or not. */
+    nv_float servo_target_angle; /**< Target angle for the servo. */
+    nv_float servo_max_torque; /**< Maximum torque allowed to solve the servo. */
+    nvSoftParameters servo_soft; /**< Soft (spring) behavior for servo. */
 } nvHingeConstraintInitializer;
 
 static const nvHingeConstraintInitializer nvHingeConstraintInitializer_default = {
     NULL,
     NULL,
     {0.0f, 0.0f},
+
     false,
     NV_HALF_PI,
     -NV_HALF_PI,
-    NV_INF
+
+    NV_INF,
+
+    false,
+    0.0f,
+    10000.0f,
+
+    false,
+    NV_QTR_PI,
+    NV_INF,
+    {
+        true,
+        3.0f,
+        0.25f
+    }
 };
 
 
@@ -199,6 +246,9 @@ void nvHingeConstraint_set_max_force(nvConstraint *cons, nv_float max_force);
  * @return nv_float 
  */
 nv_float nvHingeConstraint_get_max_force(const nvConstraint *cons);
+
+// TODO: Servo and motor methods
+// TODO: get_angle
 
 
 /**

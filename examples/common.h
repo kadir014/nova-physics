@@ -364,9 +364,9 @@ void create_circle_softbody(
     }
 
     nvDistanceConstraintInitializer spring_init = nvDistanceConstraintInitializer_default;
-    spring_init.soft = true;
-    spring_init.hertz = 2.0f;
-    spring_init.damping = 0.07f;
+    spring_init.soft.enabled = true;
+    spring_init.soft.hertz = 2.0f;
+    spring_init.soft.damping = 0.07f;
 
     // Create edge links
     for (size_t i = 0; i < n; i++) {
@@ -414,7 +414,7 @@ void create_circle_softbody(
         nvSpace_add_constraint(example->space, nvDistanceConstraint_new(spring_init));
     }
 
-    spring_init.hertz *= 0.6f;
+    spring_init.soft.hertz *= 0.6f;
 
     // Create inner links
     for (size_t i = 0; i < n; i++) {
