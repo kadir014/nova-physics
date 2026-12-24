@@ -25,6 +25,7 @@
 #include "demos/demo_hinge_constraint.h"
 #include "demos/demo_spline_constraint.h"
 #include "demos/demo_hinge_motor_servo.h"
+#include "demos/demo_chains.h"
 
 #include "demos/demo_solver_events.h"
 #include "demos/demo_one_way_platform.h"
@@ -688,6 +689,7 @@ int main(int argc, char *argv[]) {
     ExampleEntry_register("Hinge Constraint", HingeConstraint_setup, HingeConstraint_update);
     ExampleEntry_register("Spline Constraint", SplineConstraint_setup, SplineConstraint_update);
     ExampleEntry_register("Hinge - Motor and Servo", HingeMotorServo_setup, HingeMotorServo_update);
+    ExampleEntry_register("Chains", Chains_setup, Chains_update);
 
     // Event demos
     ExampleEntry_register("Solver Events", SolverEvents_setup, SolverEvents_update);
@@ -723,7 +725,7 @@ int main(int argc, char *argv[]) {
     // TODO: OH MY GOD PLEASE FIND A MORE ELEGANT SOLUTION
     int row_i = 0;
     int row0[] = {row_i++, row_i++, row_i++, row_i++, row_i++, row_i++};
-    int row1[] = {row_i++, row_i++, row_i++, row_i++};
+    int row1[] = {row_i++, row_i++, row_i++, row_i++, row_i++};
     int row2[] = {row_i++, row_i++, row_i++};
     int row3[] = {row_i++, row_i++, row_i++, row_i++, row_i++};
     int row4[] = {row_i++, row_i++, row_i++};

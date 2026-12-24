@@ -208,6 +208,8 @@ void HingeConstraint_setup(ExampleContext *example) {
             nvConstraint *hinge_cons = nvHingeConstraint_new(cons_init);
             nvSpace_add_constraint(example->space, hinge_cons);
 
+            nvConstraint_set_ignore_collision(hinge_cons, true);
+
             prev_brick = body;
         }
     }
