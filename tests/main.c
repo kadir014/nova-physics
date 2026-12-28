@@ -17,6 +17,7 @@
 #include "units/array.h"
 #include "units/hashmap.h"
 #include "units/shape.h"
+#include "units/concurrency.h"
 
 
 /**
@@ -36,11 +37,14 @@ int main(int argc, char *argv[]) {
     run_nvArray_tests(&test);
     run_nvHashMap_tests(&test);
     run_nvShape_tests(&test);
+    run_concurrency_tests(&test);
 
     tt_print_report(&test);
 
     nv_check_leaks();
     printf("Random was seeded with %u\n", seed);
+
+    printf("Last nv_get_error: %s\n", nv_get_error());
 
     return test.fails != 0;
 }
