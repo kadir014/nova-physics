@@ -26,6 +26,10 @@
 
     #define NV_WINDOWS
 
+#else
+
+    #define NV_POSIX
+
 #endif
 
 #if defined(__EMSCRIPTEN__) || defined(__wasi__)

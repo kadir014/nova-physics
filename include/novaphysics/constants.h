@@ -73,4 +73,8 @@
 #define NV_BPH_POOL_INITIAL_SIZE 10000
 
 
+// Initial size for scheduler's task queue.
+#define NV_SCHEDULER_INITIAL_QUEUE_CAPACITY 64
+
+
 #endif
