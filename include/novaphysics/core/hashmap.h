@@ -47,7 +47,7 @@ typedef nv_bool (*nvHashMap_comparer)(void *a, void *b);
 
 typedef struct {
     size_t size; /**< Current number of elements in the hashmap. */
-    size_t capacity; /**< Current allocated space for maximum number of elements. */
+    size_t capacity; /**< Current allocated space for maximum number of elements. Must be a power of two. */
     size_t item_size; /**< Size of one item in bytes. */
     float growth_factor; /**< Capacity multipler used during reallocations. Must be higher than 1. */
     float growth_rule; /**< Capacity percentage to decide when to resize. Must be in range (0, 1]. */
@@ -107,6 +107,9 @@ nvHashMap *nvHashMap_new(
  * use @ref nv_get_error for more information.
  * 
  * Refer to @ref nvHashMap_new for example usage.
+ * 
+ * @note Internally, the capacity is rounded to the next power of two. So you
+ *       can pass any number you want.
  * 
  * @param item_size Size of one item in bytes.
  * @param hasher User hasher function, see @ref nvHashMap_hasher for details.

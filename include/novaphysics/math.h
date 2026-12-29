@@ -191,6 +191,50 @@ static inline nv_uint128 nv_murmurhash3_u128(
 
 
 /**
+ * @brief Get the power of two greater than or equal to given number.
+ * 
+ * 50 -> 64
+ * 64 -> 64
+ * 103 -> 128
+ * 
+ * @note Assumes size_t is 8-bytes.
+ * 
+ * @param n Number.
+ * @return Next power of two.
+ */
+static inline size_t nv_next_power_of_two_z(size_t n) {
+    if (n <= 1) return 1;
+
+    n--;
+    n |= n >> 1;
+    n |= n >> 2;
+    n |= n >> 4;
+    n |= n >> 8;
+    n |= n >> 16;
+    n |= n >> 32;
+
+    return n + 1;
+}
+
+/**
+ * @brief Check whether a nuımber is a power of two.
+ *
+ * 0 -> false
+ * 1 -> true (2^0)
+ * 2 -> true (2^1)
+ * 50 -> false
+ * 64 -> true (2^6)
+ *
+ * @param n Number.
+ * @return nv_bool
+ */
+static inline nv_bool nv_is_power_of_two_z(size_t n) {
+    // powers of two has only one bit set in their binary repr, check that
+    return n != 0 && (n & (n - 1)) == 0;
+}
+
+
+/**
  * @brief Clamp a value between a range.
  * 
  * @param value Value

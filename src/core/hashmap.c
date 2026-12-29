@@ -40,6 +40,8 @@ nvHashMap *nvHashMap_new_ex(
     nvHashMap *hashmap = NV_NEW(nvHashMap);
     NV_MEM_CHECK(hashmap);
 
+    default_capacity = nv_next_power_of_two_z(default_capacity);
+
     hashmap->size = 0;
     hashmap->capacity = default_capacity;
     hashmap->item_size = item_size;
@@ -111,6 +113,7 @@ nv_bool nvHashMap_valid(const nvHashMap *hashmap) {
         hashmap->growth_factor <= 1.0f ||
         hashmap->growth_rule <= 0.0f || hashmap->growth_rule > 1.0f ||
         hashmap->capacity == 0 ||
+        !nv_is_power_of_two_z(hashmap->capacity) ||
         hashmap->size > hashmap->capacity ||
         hashmap->item_size == 0 ||
         !hashmap->hasher ||
@@ -136,12 +139,16 @@ void *nvHashMap_get(const nvHashMap *hashmap, void *item) {
         return NULL;
     }
 
+    const size_t capacity = hashmap->capacity;
+    const nv_uint64 *data_hashes = hashmap->data_hashes;
+    const nv_bool *data_state = hashmap->data_state;
+
     nv_uint64 hash = hashmap->hasher(item);
-    nv_uint64 hash_mod = hash % hashmap->capacity;
+    nv_uint64 hash_mod = hash & (capacity - 1);
 
     // Linear probing
-    while (hashmap->data_state[hash_mod] == true) {
-        if (hashmap->data_hashes[hash_mod] == hash) {
+    while (data_state[hash_mod] == true) {
+        if (data_hashes[hash_mod] == hash) {
             void *existing_item = (char *)hashmap->data + hash_mod * hashmap->item_size;
 
             if (hashmap->comparer(existing_item, item)) {
@@ -150,7 +157,7 @@ void *nvHashMap_get(const nvHashMap *hashmap, void *item) {
         }
 
         // Avoid modulo inside linear probin loop
-        if (++hash_mod == hashmap->capacity) {
+        if (++hash_mod == capacity) {
             hash_mod = 0;
         }
     }
@@ -189,7 +196,7 @@ static nv_bool resize_and_reinsert(nvHashMap *hashmap, size_t new_capacity) {
         void *item = (char *)hashmap->data + i * hashmap->item_size;
 
         nv_uint64 hash = hashmap->data_hashes[i];
-        size_t index = hash % new_capacity;
+        size_t index = hash & (new_capacity - 1);
 
         while (new_data_state[index]) {
             if (++index == new_capacity) {
@@ -224,10 +231,21 @@ void *nvHashMap_set(nvHashMap *hashmap, void *item) {
         return NULL;
     }
 
+    // I thought I was being smart by storing these hashmap accesses
+    // But they change after resize_and_reinsert call!
+    // This was a nasty one to debug, so I'm leaving this here...
+    //
+    // const size_t capacity = hashmap->capacity;
+    // nv_uint64 *data_hashes = hashmap->data_hashes;
+    // nv_bool *data_state = hashmap->data_state;
+
+    const size_t item_size = hashmap->item_size;
+
     if ((float)hashmap->size >= (float)hashmap->capacity * hashmap->growth_rule) {
-        size_t new_capacity = (size_t)nv_ceil(
+        size_t grown_capacity = (size_t)nv_ceil(
             (float)hashmap->capacity * hashmap->growth_factor
         );
+        size_t new_capacity = nv_next_power_of_two_z(grown_capacity);
 
         if (!resize_and_reinsert(hashmap, new_capacity)) {
             return NULL;
@@ -235,17 +253,17 @@ void *nvHashMap_set(nvHashMap *hashmap, void *item) {
     }
 
     nv_uint64 hash = hashmap->hasher(item);
-    nv_uint64 hash_mod = hash % hashmap->capacity;
+    nv_uint64 hash_mod = hash & (hashmap->capacity - 1);
 
     // Linear probing
     while (hashmap->data_state[hash_mod] == true) {
 
         // If item already exists, update it
         if (hashmap->data_hashes[hash_mod] == hash) {
-            void *existing_item = (char *)hashmap->data + hash_mod * hashmap->item_size;
+            void *existing_item = (char *)hashmap->data + hash_mod * item_size;
 
             if (hashmap->comparer(existing_item, item)) {
-                memcpy(existing_item, item, hashmap->item_size);
+                memcpy(existing_item, item, item_size);
 
                 return existing_item;
             }
@@ -260,8 +278,8 @@ void *nvHashMap_set(nvHashMap *hashmap, void *item) {
     // Item doesn't exist in the hashmap, insert into first found empty slot
     hashmap->data_state[hash_mod] = true;
     hashmap->data_hashes[hash_mod] = hash;
-    void *new_item = (char *)hashmap->data + hash_mod * hashmap->item_size;
-    memcpy(new_item, item, hashmap->item_size);
+    void *new_item = (char *)hashmap->data + hash_mod * item_size;
+    memcpy(new_item, item, item_size);
 
     hashmap->size++;
 
@@ -279,7 +297,7 @@ void *nvHashMap_remove(nvHashMap *hashmap, void *item) {
     }
 
     nv_uint64 hash = hashmap->hasher(item);
-    size_t hole = hash % hashmap->capacity;
+    size_t hole = hash & (hashmap->capacity - 1);
     size_t probed = 0;
 
     // Bound the search even when the configured load factor permits a full table
@@ -324,7 +342,7 @@ void *nvHashMap_remove(nvHashMap *hashmap, void *item) {
     for (size_t examined = 0; examined < hashmap->capacity - 1; examined++) {
         if (!hashmap->data_state[scan]) break;
 
-        size_t home = hashmap->data_hashes[scan] % hashmap->capacity;
+        size_t home = hashmap->data_hashes[scan] & (hashmap->capacity - 1);
         size_t distance_to_scan =
             scan >= home
             ? scan - home
