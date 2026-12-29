@@ -1619,12 +1619,32 @@ size_t nvSpace_total_memory_used(nvSpace *space) {
     size += nvHashMap_total_memory_used(space->removed_contacts);
     size += nvArray_total_memory_used(space->sorted_contacts);
 
-    // nvSpace->broadphase_pairs
-    size += nvArray_total_memory_used(space->broadphase_pairs);
-
-    size += nvRefArray_total_memory_used(space->bvh_traversed);
+    // BVH context
     size += sizeof(nvBVHNode) * space->bvh_context.node_max;
     size += sizeof(size_t) * space->bodies->size; // children indices
+
+    // Narrowphase scratch
+    size += sizeof(nvNarrowPhaseScratch);
+    size += sizeof(nvNarrowPhaseRange) * space->worker_count; // space->nph_scratch.ranges
+    size += nvRefArray_total_memory_used(space->nph_scratch.worker_candidates);
+    for (size_t i = 0; i < space->nph_scratch.worker_candidates->size; i++) {
+        size += nvArray_total_memory_used(space->nph_scratch.worker_candidates->data[i]);
+    }
+
+    // Broadphase scratch
+    size += sizeof(nvBroadPhaseScratch);
+    size += sizeof(nvBroadPhaseRange) * space->worker_count; // space->bph_scratch.ranges
+    size += nvRefArray_total_memory_used(space->bph_scratch.traversed_arrs);
+    for (size_t i = 0; i < space->bph_scratch.traversed_arrs->size; i++) {
+        size += nvRefArray_total_memory_used(space->bph_scratch.traversed_arrs->data[i]);
+    }
+    size += nvRefArray_total_memory_used(space->bph_scratch.pairs_arrs);
+    for (size_t i = 0; i < space->bph_scratch.pairs_arrs->size; i++) {
+        size += nvArray_total_memory_used(space->bph_scratch.pairs_arrs->data[i]);
+    }
+
+    // nvSpace->broadphase_pairs
+    size += nvArray_total_memory_used(space->broadphase_pairs);
 
     return size;
 }
