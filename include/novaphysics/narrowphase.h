@@ -12,6 +12,11 @@
 #define NOVAPHYSICS_NARROWPHASE_H
 
 #include "novaphysics/internal.h"
+#include "novaphysics/body.h"
+#include "novaphysics/shape.h"
+#include "novaphysics/contact.h"
+#include "novaphysics/core/array.h"
+#include "novaphysics/core/refarray.h"
 
 
 /**
@@ -19,6 +24,26 @@
  * 
  * @brief Narrow-phase.
  */
+
+
+// TODO: Write docs for narrowphase scheduler helper structs
+
+typedef struct {
+    nv_bool had_old;
+    nvPersistentContactPair pcp;
+} nvNarrowPhaseCandidate;
+
+typedef struct {
+    struct nvSpace *space;
+    size_t begin;
+    size_t end;
+    nvArray *candidates;
+} nvNarrowPhaseRange;
+
+typedef struct {
+    nvNarrowPhaseRange *ranges;
+    nvRefArray *worker_candidates;
+} nvNarrowPhaseScratch;
 
 
 /**

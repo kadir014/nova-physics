@@ -18,11 +18,13 @@
 #include "novaphysics/body.h"
 #include "novaphysics/bvh.h"
 #include "novaphysics/broadphase.h"
+#include "novaphysics/narrowphase.h"
 #include "novaphysics/contact.h"
 #include "novaphysics/constraints/constraint.h"
 #include "novaphysics/constraints/contact_constraint.h"
 #include "novaphysics/profiler.h"
 #include "novaphysics/space_settings.h"
+#include "novaphysics/concurrency/scheduler.h"
 
 
 /**
@@ -80,15 +82,21 @@ struct nvSpace {
     nvHashMap *removed_contacts;
     nvArray *sorted_contacts;
 
-    nvArray *broadphase_pairs;
-
     nvBVHNode *bvh;
-    nvRefArray *bvh_traversed;
     nvBVHContext bvh_context;
 
     nvArray *queued_contact_events;
 
     nv_uint32 id_counter;
+
+    nv_bool multithreading;
+    size_t worker_count;
+    nvScheduler *scheduler;
+
+    nvNarrowPhaseScratch nph_scratch;
+
+    nvBroadPhaseScratch bph_scratch;
+    nvArray *broadphase_pairs;
 
     /*
         Public members (setters & getters)
@@ -443,6 +451,49 @@ size_t nvSpace_total_memory_used(nvSpace *space);
  * @return Simulation state hash.
  */
 nv_uint128 nvSpace_get_state_hash(const nvSpace *space);
+
+/**
+ * @brief Set the number of workers.
+ * 
+ * @important Do not call this function while @ref nvSpace_step is running,
+ * or within event callbacks.
+ * 
+ * @param space Space.
+ * @param worker_count Number of workers, must be higher than 1. 
+ * @return Non-zero on error. Use @ref nv_get_error to get more information.
+ */
+int nvSpace_set_worker_count(nvSpace *space, size_t worker_count);
+
+/**
+ * @brief Get the number of workers.
+ * 
+ * This is the number of worker threads spawned in addition to main thread.
+ * A worker count of 4 means -> 1 main thread + 4 workers (total of 5 threads).
+ * 
+ * Has no effect if multithreading is disabled.
+ * 
+ * @param space Space.
+ * @return Number of workers.
+ */
+size_t nvSpace_get_worker_count(const nvSpace *space);
+
+/**
+ * @brief Enable or disable multithreading.
+ * 
+ * @important Do not call this function while @ref nvSpace_step is running,
+ * or within event callbacks.
+ * 
+ * @param multithreading Whether to enable or disable multithreading.
+ */
+void nvSpace_set_multithreading(nvSpace *space, nv_bool multithreading);
+
+/**
+ * @brief Get whether the multithreading is enabled or not.
+ * 
+ * @param space Space.
+ * @return nv_bool 
+ */
+nv_bool nvSpace_get_multithreading(const nvSpace *space);
 
 
 #endif

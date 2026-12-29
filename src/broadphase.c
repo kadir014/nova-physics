@@ -77,11 +77,15 @@ static inline nv_bool nvBroadPhase_early_out(
 }
 
 int nv_broadphase_build_BVH(nvSpace *space) {
+    NV_TRACY_ZONE_START;
+
     // Prepare AABBs and splitting coordinates
     for (size_t i = 0; i < space->proxies->size; i++) {
         nvBVHProxy *proxy = NV_ARRAY_PTR_AT(space->proxies, i, nvBVHProxy);
 
-        proxy->aabb = nvShape_get_aabb(proxy->shape, nvRigidBody_get_local_transform(proxy->body));
+        proxy->aabb = nvShape_get_aabb(
+            proxy->shape, nvRigidBody_get_local_transform(proxy->body)
+        );
 
         proxy->centroid = NV_VECTOR2(
             (proxy->aabb.min_x + proxy->aabb.max_x) * 0.5f,
@@ -98,12 +102,132 @@ int nv_broadphase_build_BVH(nvSpace *space) {
 
     // Build BVH only with at least 2 bodies
     space->bvh = NULL;
-    if (space->bodies->size <= 1) return 1;
+    if (space->bodies->size <= 1) {
+        NV_TRACY_ZONE_END;
+        return 1;
+    }
 
     // Build the tree top-down
     space->bvh = nvBVHTree_new(&space->bvh_context);
 
+    NV_TRACY_ZONE_END;
     return 0;
+}
+
+static void nv_broadphase_traverse_BVH_range(void *arg) {
+    NV_TRACY_ZONE_START;
+
+    nvBroadPhaseRange *range = arg;
+    nvSpace *space = range->space;
+    nvRefArray *traversed = range->traversed;
+    nvArray *pairs = range->pairs;
+    size_t begin = range->begin;
+    size_t end = range->end;
+
+    for (size_t i = begin; i < end; i++) {
+        nvBVHProxy *a = NV_ARRAY_PTR_AT(space->proxies, i, nvBVHProxy);
+
+        nvRefArray_clear(traversed, NULL);
+
+        nvBVHNode_collide_aabb(
+            &space->bvh_context, space->bvh, a->aabb, traversed
+        );
+        if (traversed->size == 0) {
+            continue;
+        }
+
+        for (size_t j = 0; j < traversed->size; j++) {
+            nvBVHProxy *b = traversed->data[j];
+
+            if (nvBroadPhase_early_out(space, a, b)) continue;
+
+            if (nv_collide_aabb_x_aabb(a->aabb, b->aabb)) {
+                nvBroadPhasePair pair = {a, b};
+
+                nvArray_add(pairs, &pair);
+            }
+        }
+    }
+
+    NV_TRACY_ZONE_END;
+}
+
+static void nv_broadphase_traverse_BVH(nvSpace *space) {
+    NV_TRACY_ZONE_START;
+
+    size_t n_range = space->proxies->size;
+    if (n_range == 0) {
+        NV_TRACY_ZONE_END;
+        return;
+    }
+
+    nvArray_clear(space->broadphase_pairs);
+
+    /* Serial branch */
+
+    if (
+        !space->multithreading ||
+        space->worker_count <= 1 ||
+        n_range < NV_PARALLEL_BPH_THRESHOLD
+    ) {
+        nvBroadPhaseRange range = {
+            .space = space,
+            .begin = 0,
+            .end = n_range,
+            .traversed = space->bph_scratch.traversed_arrs->data[0],
+            .pairs = space->broadphase_pairs
+        };
+
+        nv_broadphase_traverse_BVH_range(&range);
+
+        // Serial range directly adds to space->broadphase_pairs, no need to merge
+
+        NV_TRACY_ZONE_END;
+        return;
+    }
+
+    /* Parallel branch */
+
+    size_t workers = space->worker_count;
+    size_t chunk_width = n_range / workers;
+
+    for (size_t i = 0; i < workers; i++) {
+        nvArray_clear(space->bph_scratch.pairs_arrs->data[i]);
+    }
+
+    nvBroadPhaseRange *ranges = space->bph_scratch.ranges;
+
+    for (size_t i = 0; i < workers; i++) {
+        size_t begin = chunk_width * i;
+        size_t end = (i == workers - 1) ? n_range : (begin + chunk_width);
+
+        ranges[i] = (nvBroadPhaseRange){
+            .space = space,
+            .begin = begin,
+            .end = end,
+            .traversed = space->bph_scratch.traversed_arrs->data[i],
+            .pairs = space->bph_scratch.pairs_arrs->data[i]
+        };
+        nvScheduler_submit(
+            space->scheduler, nv_broadphase_traverse_BVH_range, &ranges[i]
+        );
+    }
+
+    nvScheduler_wait_idle(space->scheduler);
+
+    // Merge task pairs
+    // TODO: Is it possible for different workers to find the same overlapping pairs?
+    //       It shouldn't be, because the proxies array is split into chunks.
+    //       But I should better prove it somehow...
+    for (size_t i = 0; i < workers; i++) {
+        nvArray *task_pairs = space->bph_scratch.pairs_arrs->data[i];
+        for (size_t j = 0; j < task_pairs->size; j++) {
+            nvBroadPhasePair *pair = NV_ARRAY_PTR_AT(task_pairs, j, nvBroadPhasePair);
+            nvArray_add(space->broadphase_pairs, pair);
+        }
+    }
+
+    NV_TRACY_ZONE_END;
 }
 
 void nv_broadphase_BVH(nvSpace *space) {
@@ -117,28 +241,7 @@ void nv_broadphase_BVH(nvSpace *space) {
     NV_PROFILER_STOP(timer, space->profiler.bvh_build);
 
     NV_PROFILER_START(timer);
-    for (size_t i = 0; i < space->proxies->size; i++) {
-        nvBVHProxy *a = NV_ARRAY_PTR_AT(space->proxies, i, nvBVHProxy);
-
-        nvRefArray_clear(space->bvh_traversed, NULL);
-        nvBVHNode_collide_aabb(
-            &space->bvh_context, space->bvh, a->aabb, space->bvh_traversed
-        );
-        if (space->bvh_traversed->size == 0)
-            continue;
-
-        for (size_t j = 0; j < space->bvh_traversed->size; j++) {
-            nvBVHProxy *b = space->bvh_traversed->data[j];
-
-            if (nvBroadPhase_early_out(space, a, b)) continue;
-
-            if (nv_collide_aabb_x_aabb(a->aabb, b->aabb)) {
-                nvBroadPhasePair pair = {a, b};
-
-                nvArray_add(space->broadphase_pairs, &pair);
-            }
-        }
-    }
+    nv_broadphase_traverse_BVH(space);
     NV_PROFILER_STOP(timer, space->profiler.bvh_traverse);
 
     NV_TRACY_ZONE_END;

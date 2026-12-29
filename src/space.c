@@ -32,6 +32,120 @@
 #define ITER_BODIES(iter) for (size_t iter = 0; iter < space->bodies->size; iter++)
 
 
+static int nvSpace_recreate_narrowphase_scratch(nvSpace *space) {
+    size_t worker_count = space->worker_count;
+    
+    nvNarrowPhaseRange *new_ranges = NV_MALLOC(sizeof(nvNarrowPhaseRange) * worker_count);
+    NV_MEM_CHECKI(new_ranges);
+
+    NV_FREE(space->nph_scratch.ranges);
+    space->nph_scratch.ranges = new_ranges;
+
+    nvRefArray *new_worker_candidates = nvRefArray_new_ex(worker_count, 2.0f);
+    if (!nvRefArray_valid(new_worker_candidates)) return 2;
+
+    if (space->nph_scratch.worker_candidates) {
+        for (size_t i = 0; i < space->nph_scratch.worker_candidates->size; i++) {
+            nvArray_free(space->nph_scratch.worker_candidates->data[i]);
+        }
+    }
+    nvRefArray_free(space->nph_scratch.worker_candidates);
+    space->nph_scratch.worker_candidates = new_worker_candidates;
+
+    // Candidate arrays start at a lower capacity, however, since they are only
+    // recreated when the worker count changes, this should persists throughout
+    // the simulation properly.
+    for (size_t i = 0; i < worker_count; i++) {
+        nvArray *worker_arr = nvArray_new_ex(sizeof(nvNarrowPhaseCandidate), 64, 2.0f);
+        if (!nvArray_valid(worker_arr)) return 3;
+        nvRefArray_add(space->nph_scratch.worker_candidates, worker_arr);
+
+        space->nph_scratch.ranges[i].candidates = worker_arr;
+    }
+
+    return 0;
+}
+
+static void nvSpace_free_narrowphase_scratch(nvSpace *space) {
+    if (!space) return;
+
+    if (space->nph_scratch.worker_candidates) {
+        for (size_t i = 0; i < space->nph_scratch.worker_candidates->size; i++) {
+            nvArray_free(space->nph_scratch.worker_candidates->data[i]);
+        }
+    }
+    nvRefArray_free(space->nph_scratch.worker_candidates);
+    NV_FREE(space->nph_scratch.ranges);
+}
+
+
+static int nvSpace_recreate_broadphase_scratch(nvSpace *space) {
+    size_t worker_count = space->worker_count;
+
+    nvBroadPhaseRange *new_ranges = NV_MALLOC(sizeof(nvBroadPhaseRange) * worker_count);
+    NV_MEM_CHECKI(new_ranges);
+
+    NV_FREE(space->bph_scratch.ranges);
+    space->bph_scratch.ranges = new_ranges;
+
+
+    nvRefArray *new_traversed_arrs = nvRefArray_new_ex(worker_count, 2.0f);
+    if (!nvRefArray_valid(new_traversed_arrs)) return 1;
+
+    if (space->bph_scratch.traversed_arrs) {
+        for (size_t i = 0; i < space->bph_scratch.traversed_arrs->size; i++) {
+            nvRefArray_free(space->bph_scratch.traversed_arrs->data[i]);
+        }
+    }
+    nvRefArray_free(space->bph_scratch.traversed_arrs);
+    space->bph_scratch.traversed_arrs = new_traversed_arrs;
+
+    for (size_t i = 0; i < worker_count; i++) {
+        nvRefArray *traversed_arr = nvRefArray_new_ex(NV_BPH_TRAVERSED_INITIAL_SIZE, 2.0f);
+        if (!nvRefArray_valid(traversed_arr)) return 2;
+        nvRefArray_add(space->bph_scratch.traversed_arrs, traversed_arr);
+    }
+
+
+    nvRefArray *new_pairs_arrs = nvRefArray_new_ex(worker_count, 2.0f);
+    if (!nvRefArray_valid(new_pairs_arrs)) return 1;
+
+    if (space->bph_scratch.pairs_arrs) {
+        for (size_t i = 0; i < space->bph_scratch.pairs_arrs->size; i++) {
+            nvArray_free(space->bph_scratch.pairs_arrs->data[i]);
+        }
+    }
+    nvRefArray_free(space->bph_scratch.pairs_arrs);
+    space->bph_scratch.pairs_arrs = new_pairs_arrs;
+
+    for (size_t i = 0; i < worker_count; i++) {
+        nvArray *pairs_arr = nvArray_new_ex(sizeof(nvBroadPhasePair), NV_BPH_PAIRS_INITIAL_SIZE, 2.0f);
+        if (!nvArray_valid(pairs_arr)) return 2;
+        nvRefArray_add(space->bph_scratch.pairs_arrs, pairs_arr);
+    }
+
+    return 0;
+}
+
+static void nvSpace_free_broadphase_scratch(nvSpace *space) {
+    if (!space) return;
+
+    if (space->bph_scratch.traversed_arrs) {
+        for (size_t i = 0; i < space->bph_scratch.traversed_arrs->size; i++) {
+            nvRefArray_free(space->bph_scratch.traversed_arrs->data[i]);
+        }
+    }
+    nvRefArray_free(space->bph_scratch.traversed_arrs);
+    if (space->bph_scratch.pairs_arrs) {
+        for (size_t i = 0; i < space->bph_scratch.pairs_arrs->size; i++) {
+            nvArray_free(space->bph_scratch.pairs_arrs->data[i]);
+        }
+    }
+    nvRefArray_free(space->bph_scratch.pairs_arrs);
+    NV_FREE(space->bph_scratch.ranges);
+}
+
+
 nvSpace *nvSpace_new() {
     nvSpace *space = NV_NEW_ZEROED(nvSpace);
     NV_MEM_CHECK(space);
@@ -61,7 +175,7 @@ nvSpace *nvSpace_new() {
     }
 
     space->broadphase_pairs = nvArray_new_ex(
-        sizeof(nvBroadPhasePair), NV_BPH_POOL_INITIAL_SIZE, 2.0f
+        sizeof(nvBroadPhasePair), NV_BPH_PAIRS_INITIAL_SIZE, 2.0f
     );
     if (!nvArray_valid(space->broadphase_pairs)) {
         goto fail;
@@ -91,10 +205,6 @@ nvSpace *nvSpace_new() {
     }
 
     space->bvh = NULL;
-    space->bvh_traversed = nvRefArray_new();
-    if (!nvRefArray_valid(space->bvh_traversed)) {
-        goto fail;
-    }
     space->bvh_context = (nvBVHContext){
         .nodes = NV_MALLOC(sizeof(nvBVHNode) * NV_BVH_NODES_INITIAL_SIZE),
         .node_max = NV_BVH_NODES_INITIAL_SIZE,
@@ -109,6 +219,21 @@ nvSpace *nvSpace_new() {
 
     space->queued_contact_events = nvArray_new(sizeof(nvSpaceQueuedContactEvent));
     if (!nvArray_valid(space->queued_contact_events)) {
+        goto fail;
+    }
+
+    space->multithreading = true;
+    space->worker_count = 6;
+    space->scheduler = nvScheduler_new(space->worker_count);
+    if (!space->scheduler) {
+        goto fail;
+    }
+
+    if (nvSpace_recreate_narrowphase_scratch(space) != 0) {
+        goto fail;
+    }
+
+    if (nvSpace_recreate_broadphase_scratch(space) != 0) {
         goto fail;
     }
 
@@ -136,10 +261,12 @@ nvSpace *nvSpace_new() {
     return space;
 
 fail:
+    nvSpace_free_broadphase_scratch(space);
+    nvSpace_free_narrowphase_scratch(space);
+    nvScheduler_free(space->scheduler);
     nvArray_free(space->queued_contact_events);
     NV_FREE(space->bvh_context.children);
     NV_FREE(space->bvh_context.nodes);
-    nvRefArray_free(space->bvh_traversed);
     nvArray_free(space->sorted_contacts);
     nvHashMap_free(space->removed_contacts);
     nvHashMap_free(space->contacts);
@@ -154,6 +281,10 @@ fail:
 
 void nvSpace_free(nvSpace *space) {
     if (!space) return;
+
+    nvScheduler_free(space->scheduler);
+    nvSpace_free_narrowphase_scratch(space);
+    nvSpace_free_broadphase_scratch(space);
 
     nvSpace_clear(space, true, false);
 
@@ -170,7 +301,6 @@ void nvSpace_free(nvSpace *space) {
     nvHashMap_free(space->removed_contacts);
     nvArray_free(space->sorted_contacts);
 
-    nvRefArray_free(space->bvh_traversed);
     NV_FREE(space->bvh_context.nodes);
     NV_FREE(space->bvh_context.children);
     
@@ -738,7 +868,6 @@ void nvSpace_step(nvSpace *space) {
             Integrate accelerations
             -----------------------
             Apply forces, gravity, integrate accelerations (update velocities) and apply damping.
-            We do this step first to reset body caches.
         */
         NV_PROFILER_START(timer);
         ITER_BODIES(body_i) {
@@ -914,6 +1043,7 @@ void nvSpace_step(nvSpace *space) {
             // Reset caches
             if (body->type != nvRigidBodyType_STATIC) {
                 body->cache_aabb = false;
+                body->rotated_com_cached = false;
 
                 nvShape *shape = NULL;
                 size_t shape_i = 0;
@@ -1665,4 +1795,38 @@ nv_uint128 nvSpace_get_state_hash(const nvSpace *space) {
     #undef ADD_NV_FLOAT
     #undef ADD_NV_VECTOR2
     #undef ADD_INTEGER
+}
+
+int nvSpace_set_worker_count(nvSpace *space, size_t worker_count) {
+    if (worker_count <= 1) {
+        nv_set_error("Worker count must be higher than 1.");
+        return 1;
+    };
+
+    nvScheduler *new_scheduler = nvScheduler_new(worker_count);
+    NV_MEM_CHECKI(new_scheduler);
+
+    space->worker_count = worker_count;
+    nvScheduler_free(space->scheduler);
+    space->scheduler = new_scheduler;
+
+    int ret = nvSpace_recreate_narrowphase_scratch(space);
+    if (ret != 0) return ret;
+
+    ret = nvSpace_recreate_broadphase_scratch(space);
+    if (ret != 0) return ret;
+
+    return 0;
+}
+
+size_t nvSpace_get_worker_count(const nvSpace *space) {
+    return space->worker_count;
+}
+
+void nvSpace_set_multithreading(nvSpace *space, nv_bool multithreading) {
+    space->multithreading = multithreading;
+}
+
+nv_bool nvSpace_get_multithreading(const nvSpace *space) {
+    return space->multithreading;
 }

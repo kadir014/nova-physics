@@ -32,6 +32,22 @@ typedef struct {
     nvBVHProxy *b;
 } nvBroadPhasePair;
 
+// TODO: Write docs for broadphase scheduler helper structs
+
+typedef struct {
+    struct nvSpace *space;
+    size_t begin;
+    size_t end;
+    nvRefArray *traversed;
+    nvArray *pairs;
+} nvBroadPhaseRange;
+
+typedef struct {
+    nvBroadPhaseRange *ranges;
+    nvRefArray *traversed_arrs;
+    nvRefArray *pairs_arrs;
+} nvBroadPhaseScratch;
+
 int nv_broadphase_build_BVH(struct nvSpace *space);
 
 /**

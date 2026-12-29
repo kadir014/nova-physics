@@ -61,6 +61,7 @@ nvRigidBody *nvRigidBody_new(nvRigidBodyInitializer init) {
 
     body->gravity_scale = 1.0f;
     body->com = nvVector2_zero;
+    body->rotated_com_cache = nvVector2_zero;
 
     body->material = init.material;
 
@@ -130,7 +131,8 @@ static int nvRigidBody_accumulate_mass(nvRigidBody *body) {
     body->invinertia = 1.0f / body->inertia;
 
     body->com = local_com;
-    body->position = nvVector2_add(nvVector2_rotate(body->com, body->angle), body->origin);
+    body->rotated_com_cached = false; // update the cached value here
+    body->position = nvVector2_add(nvRigidBody_get_rotated_local_com(body), body->origin);
 
     return 0;
 }

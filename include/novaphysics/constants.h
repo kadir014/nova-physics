@@ -68,13 +68,22 @@
 #define NV_BVH_NODES_INITIAL_SIZE 10000
 
 
-// Initial size for the broadphase memory pool.
+// Initial size for the broadphase pairs pool.
 // 16B * 10,000 ~= 156KiB
-#define NV_BPH_POOL_INITIAL_SIZE 10000
+#define NV_BPH_PAIRS_INITIAL_SIZE 10000
+
+// Initial size for the broadphase traversal scratch array.
+// 8B * 1000 ~= 1KiB
+#define NV_BPH_TRAVERSED_INITIAL_SIZE 2048
 
 
 // Initial size for scheduler's task queue.
 #define NV_SCHEDULER_INITIAL_QUEUE_CAPACITY 64
+
+
+#define NV_PARALLEL_BPH_THRESHOLD 96
+
+#define NV_PARALLEL_NPH_THRESHOLD 16
 
 
 #endif

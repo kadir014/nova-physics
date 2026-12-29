@@ -240,8 +240,8 @@ int nvBVHNode_subdivide(size_t node_index, nvBVHContext *context) {
 }
 
 void nvBVHNode_collide_aabb(
-    nvBVHContext *context,
-    nvBVHNode *node,
+    const nvBVHContext *context,
+    const nvBVHNode *node,
     nvAABB aabb,
     nvRefArray *collided
 ) {
@@ -273,8 +273,8 @@ void nvBVHNode_collide_aabb(
 }
 
 void nvBVHNode_collide_ray(
-    nvBVHContext *context,
-    nvBVHNode *node,
+    const nvBVHContext *context,
+    const nvBVHNode *node,
     nvVector2 origin,
     nvVector2 inv_dir,
     nvRefArray *collided

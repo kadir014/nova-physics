@@ -102,6 +102,11 @@ nova_src = [
     'src/constraints/distance_constraint.c',
     'src/constraints/hinge_constraint.c',
     'src/constraints/spline_constraint.c',
+
+    'src/concurrency/thread.c',
+    'src/concurrency/mutex.c',
+    'src/concurrency/condvar.c',
+    'src/concurrency/scheduler.c',
     
     'src/body.c',
     'src/broadphase.c',

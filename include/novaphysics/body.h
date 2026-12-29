@@ -77,6 +77,8 @@ typedef struct {
 
     nvVector2 origin; /**< Origin for body's local space. */
     nvVector2 com; /**< Center of mass in local space.. */
+    nvVector2 rotated_com_cache;
+    nv_bool rotated_com_cached;
 
     /*
         Public members (setters & getters)
@@ -149,10 +151,8 @@ static const nvRigidBodyInitializer nvRigidBodyInitializer_default = {
  * Same thing applies to shapes, if you didn't attach a shape to a body you have to
  * free it yourself.
  * 
- * Returns `NULL` on error. Use @ref nv_get_error to get more information.
- * 
  * @param init Initializer info
- * @return nvRigidBody *
+ * @return `NULL` on error. Use @ref nv_get_error to get more information.
  */
 nvRigidBody *nvRigidBody_new(nvRigidBodyInitializer init);
 
@@ -554,10 +554,28 @@ nv_float nvRigidBody_get_total_kinetic_energy(const nvRigidBody *body);
  * Translation of this transform is not the center of mass, it's the origin of
  * shape local space. This function is useful for transforming shapes.
  * 
- * @param body 
+ * @param body Body
  * @return nvTransform 
  */
 nvTransform nvRigidBody_get_local_transform(const nvRigidBody *body);
+
+/**
+ * @brief Get & cache rotated local center of mass.
+ * 
+ * This function is mainly for internal purposes.
+ * 
+ * @param body Body
+ * @return nvVector2 
+ */
+static inline nvVector2 nvRigidBody_get_rotated_local_com(nvRigidBody *body) {
+    if (body->rotated_com_cached) {
+        return body->rotated_com_cache;
+    }
+
+    body->rotated_com_cache = nvVector2_rotate(body->com, body->angle);
+    body->rotated_com_cached = true;
+    return body->rotated_com_cache;
+}
 
 /**
  * @brief Integrate linear & angular accelerations.

@@ -30,7 +30,9 @@ typedef struct {
     double broadphase_finalize; /**< Time spent finalizing broadphase. */
     double bvh_build; /**< Time spent building BVH-tree. */
     double bvh_traverse; /**< Time spent traversing BVH-tree. */
-    double narrowphase; /**< Time spent for narrowphase. */
+    double narrowphase; /**< Time spent for narrowphase (contact + commit). */
+    double narrowphase_contact; /**< Time spent for contact generation in narrowphase. */
+    double narrowphase_commit; /**< Time spent for committing contacts and events in narrowphase. */
     double dispatch_contact_events; /**< Time spent dispatching contact events. */
     double contact_sort; /**< Time spent sorting contact pairs. */
     double integrate_accelerations; /**< Time spent integrating accelerations. */
@@ -55,6 +57,8 @@ static inline void nvProfiler_reset(nvProfiler *profiler) {
     profiler->bvh_build = 0.0;
     profiler->bvh_traverse = 0.0;
     profiler->narrowphase = 0.0;
+    profiler->narrowphase_contact = 0.0;
+    profiler->narrowphase_commit = 0.0;
     profiler->dispatch_contact_events = 0.0;
     profiler->contact_sort = 0.0;
     profiler->integrate_accelerations = 0.0;
@@ -85,6 +89,8 @@ static inline nvProfiler nvProfiler_get_percentages(const nvProfiler *profiler) 
     percs.bvh_build = profiler->bvh_build * inv_step;
     percs.bvh_traverse = profiler->bvh_traverse * inv_step;
     percs.narrowphase = profiler->narrowphase * inv_step;
+    percs.narrowphase_contact = profiler->narrowphase_contact * inv_step;
+    percs.narrowphase_commit = profiler->narrowphase_commit * inv_step;
     percs.dispatch_contact_events = profiler->dispatch_contact_events * inv_step;
     percs.contact_sort = profiler->contact_sort * inv_step;
     percs.integrate_accelerations = profiler->integrate_accelerations * inv_step;
